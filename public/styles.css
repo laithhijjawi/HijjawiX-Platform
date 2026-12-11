@@ -618,3 +618,23 @@ body.category-view-active main > :not(.category-route){display:none!important}
 
 /* Keep desktop ambient decoration inside the viewport too. */
 @media(min-width:821px){.ambient-one{right:0!important}.ambient-two{left:0!important}}
+
+
+/* Hussein Hijjawi Est. venture feature — independent business website linked within Hijjawi X. */
+.venture-section{padding-block:38px 72px}
+.venture-section .section-desc{max-width:690px;color:#b6c4d7;font-size:14px}
+.venture-card{display:grid;grid-template-columns:minmax(190px,32%) minmax(0,1fr);min-height:262px;border:1px solid #58d9d33f;border-radius:23px;overflow:hidden;background:linear-gradient(120deg,#152b36,#111c30 65%,#171c35);transition:transform .2s,border-color .2s;isolation:isolate}
+.venture-card:hover{transform:translateY(-4px);border-color:#7ce6dc}
+.venture-visual{min-height:260px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(ellipse at center,#265d68 0,#173745 42%,#102636 80%)}
+.venture-orbit{position:absolute;border:1px solid #87e7e74a;border-radius:50%;pointer-events:none}
+.venture-orbit-a{width:180px;height:180px}.venture-orbit-b{width:255px;height:255px;opacity:.38}
+.venture-mark{font-size:78px;letter-spacing:-.12em;line-height:1;font-weight:900;color:#f0fffa;text-shadow:0 0 40px #72d5d48a;font-family:Manrope,sans-serif}
+.venture-mark span{color:#83eadb}
+.venture-visual-caption{position:relative;font-size:9px;letter-spacing:.18em;color:#b5e6e5;font-family:Manrope,sans-serif;text-align:center}
+.venture-content{padding:36px clamp(22px,4vw,55px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.venture-kicker{color:#82dfd1;font-size:11px;letter-spacing:.12em;font-family:Manrope,sans-serif;font-weight:800}
+.venture-content h3{font-size:clamp(22px,3vw,30px);line-height:1.5;margin:10px 0;font-weight:900}
+.venture-content p{margin:0 0 22px;max-width:620px;font-size:14px;line-height:2;color:#c6d3df}
+.venture-action{display:inline-flex;align-items:center;gap:12px;color:#90f4e5;font-size:14px;font-weight:800}
+@media(max-width:640px){.venture-section{padding-block:27px 48px}.venture-card{grid-template-columns:1fr}.venture-visual{min-height:150px}.venture-orbit-a{width:125px;height:125px}.venture-orbit-b{width:190px;height:190px}.venture-mark{font-size:57px}.venture-content{padding:23px 20px 27px}.venture-content h3{font-size:22px}.venture-content p{font-size:13px;line-height:1.85;margin-bottom:17px}}
+@media(prefers-reduced-motion:reduce){.venture-card{transition:none}}
