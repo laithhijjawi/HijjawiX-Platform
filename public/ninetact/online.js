@@ -16,7 +16,14 @@ export function online(tr,apply){
     $('reset').hidden=!!id&&!(view?.state.result&&view.seat===1);
   }
   async function send(op,index){
-    if(busy||!id)return;
+    if(!id)return;
+    if(busy){
+      if(op==='play'||op==='again'){
+        const revision=view?.revision;
+        setTimeout(()=>{if(view?.revision===revision)send(op,index)},150);
+      }
+      return;
+    }
     clearTimeout(timeout);busy=true;
     let retry=true;
     try{
@@ -42,7 +49,9 @@ export function online(tr,apply){
     if(!key)key=random(24);
     try{localStorage.setItem('nt:'+id,key)}catch{}
     history.replaceState(null,'',url());
-    render();send(op);
+    render();
+    document.querySelectorAll(".cell").forEach(c=>c.disabled=true);
+    send(op);
   }
   $('create').onclick=()=>enter('create');
   $('join').onclick=()=>enter('join');

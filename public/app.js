@@ -100,7 +100,7 @@ function renderCategories(){
  }
  const items=catalog.filter(a=>{
   const c=categories.find(v=>v.id===a.category);
-  return (filter==='all'||a.category===filter)&&[a.id,a.ar,a.en,c.ar,c.en,a.description,a.english,a.id==='ninetact'?'اكس او tic tac toe':''].join(' ').toLowerCase().includes(query);
+  return (filter==='all'||a.category===filter)&&[a.id,a.ar,a.en,c.ar,c.en,a.description,a.english,a.id==='ninetact'?'اكس او tic tac toe XO':''].join(' ').toLowerCase().includes(query);
  });
  $('products').replaceChildren(...items.map(tile));
  $('noResults').hidden=!!items.length;
