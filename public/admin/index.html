@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>إدارة التطبيقات | Hijjawi X</title><link rel="stylesheet" href="/v2.css"><body class="product"><main>
+<nav><a href="/"><img src="/logo.svg" width="36" alt="">HIJJAWI X</a> OWNER</nav>
+<form id="editor" autocomplete="off"><h2>إدارة التطبيقات</h2>
+<label>التطبيق<select id="pick"><option value="">إضافة تطبيق جديد</option></select></label>
+<label>معرّف الرابط بحروف إنجليزية صغيرة<input name="id" dir="ltr" required pattern="[a-z][a-z0-9\-]{1,36}" placeholder="my-app"></label>
+<label>التصنيف<select name="category"><option value="entertainment">الترفيه والألعاب</option><option value="engineering">الهندسة</option><option value="islamic">إسلاميات</option><option value="utilities">الأدوات اليومية</option><option value="education">التعليم</option><option value="math">الرياضيات</option><option value="health">الصحة والحياة</option></select></label>
+<label>الاسم بالعربية<input name="ar" maxlength="60" required></label>
+<label>الاسم بالإنجليزية<input name="en" dir="ltr" maxlength="60" required></label>
+<label>الوصف بالعربية<textarea name="description" required maxlength="300"></textarea></label>
+<label>الوصف بالإنجليزية<textarea name="english" dir="ltr" required maxlength="300"></textarea></label>
+<label>رابط التشغيل<input name="url" dir="ltr" placeholder="https://"></label>
+<label>رابط تنزيل أندرويد<input name="apk" dir="ltr"></label>
+<label>الإصدار<input name="version" maxlength="18"></label>
+<label>مفتاح المالك<input id="secret" dir="ltr" type="password" required autocomplete="off"></label>
+<button class="go" id="publish" disabled>نشر التغييرات</button><p role="status" id="msg"></p></form></main><script src="./editor.js"></script>

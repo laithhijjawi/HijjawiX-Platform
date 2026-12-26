@@ -4,6 +4,33 @@
   "compatibility_date": "2026-10-23",
   "workers_dev": true,
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/hx/*",
+      "/apps/*",
+      "/sitemap.xml",
+      "/ev-diagnostic/*",
+      "/rift/*",
+      "/tesla-sound/*",
+      "/downloads/*"
+    ]
+  },
+  "main": "server/worker.js",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "HUB",
+        "class_name": "Hub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "hx-v2",
+      "new_sqlite_classes": [
+        "Hub"
+      ]
+    }
+  ]
 }

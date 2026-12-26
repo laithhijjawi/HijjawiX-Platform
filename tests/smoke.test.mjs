@@ -13,18 +13,18 @@ test('Portal links match provided static assets', () => {
   assert.ok(html.includes('lang="ar"'));
   assert.ok(html.includes('id="categoryGrid"'));
 });
-test('Portal contains two public apps, seven categories and bilingual UI', () => {
-  const app=read('public/app.js');
-  for(const appName of ['ayahlak.hijjawix.com','fold-and-fire-online']) assert.ok(app.includes(appName),appName);
+test('Portal contains the V2 catalog, seven categories and bilingual UI', () => {
+  const app=read('public/app.js')+read('public/defaults.js');
+  for(const appName of ['ayahlak.hijjawix.com','fold.hijjawix.com']) assert.ok(app.includes(appName),appName);
   for(const category of ['islamic','engineering','math','entertainment','education','utilities','health']) assert.ok(app.includes("id:'"+category+"'"),category);
   assert.ok(app.includes("ar:{navHome:"));
   assert.ok(app.includes("en:{navHome:"));
 });
-test('Cloudflare worker is separate and static-only', () => {
+test('Cloudflare worker serves V2 and binds room storage', () => {
   const config=JSON.parse(read('wrangler.jsonc'));
   assert.equal(config.name,'hijjawix-platform');
   assert.equal(config.assets.directory,'./public');
-  assert.equal(config.main,undefined);
+  assert.equal(config.main,'server/worker.js');assert.equal(config.durable_objects.bindings[0].name,'HUB');
   assert.equal(config.routes,undefined); // bind domain after first deploy from dashboard
 });
 
@@ -40,7 +40,7 @@ test('Mobile category routes replace popups', () => {
  assert.ok(js.includes("addEventListener('hashchange',syncCategoryRoute)"));
  assert.ok(css.includes('body.category-view-active main > :not(.category-route)'));
  assert.ok(css.includes('.route-empty{'));
- assert.ok(html.includes('hijjawix-mobile-20261024-v2'));
+ assert.ok(html.includes('Platform-V2'));
 });
 
 test('Tesla Sound X ships a live DSP engine, not prerecorded audio loops', () => {
@@ -53,7 +53,7 @@ test('Tesla Sound X ships a live DSP engine, not prerecorded audio loops', () =>
   const js=read('public/tesla-sound/app.js');
   const engine=read('public/tesla-sound/engine-core.js');
   const worklet=read('public/tesla-sound/engine-worklet.js');
-  const portal=read('public/app.js');
+  const portal=read('public/defaults.js');
   const headers=read('public/_headers');
   for(const id of ['startButton','gasPedal','brakePedal','gpsMode','demoMode','rpmNumber',
                    'languageButton','character','crackle','whine','demoRunButton']) {
@@ -70,7 +70,7 @@ test('Tesla Sound X ships a live DSP engine, not prerecorded audio loops', () =>
   assert.ok(!js.includes('new Audio('),'Do not revert to a sample playback engine');
   assert.ok(!js.includes('upload.wikimedia.org'));
   assert.ok(html.includes('tesla-sound-physics-v3'));
-  assert.ok(portal.includes("url:'/tesla-sound/'"));
+  assert.ok(portal.includes("'/tesla-sound/'"));
   assert.ok(headers.includes('/tesla-sound/*'));
   assert.ok(headers.includes('geolocation=(self)'));
 });

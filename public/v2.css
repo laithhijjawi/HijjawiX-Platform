@@ -1,0 +1,50 @@
+.product{background:radial-gradient(ellipse at 75% 0,#18244a,transparent 60%),#080e1c;color:#eef4ff;font:16px/1.85 Cairo,Tahoma,Arial,sans-serif;min-height:100vh;margin:0}
+.product main{width:min(92%,1120px);margin:auto}
+.product nav,.product nav a{display:flex;align-items:center;gap:14px;justify-content:space-between;text-decoration:none;font:bold 18px Manrope,Arial;color:inherit;direction:ltr}
+.product nav{padding:24px 0;border-bottom:1px solid #ffffff20}
+.product article{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:44px;margin:9vh 0}
+.product small{margin:12px;color:#6defcf}
+.product p{color:#c0cfe4}
+.product h1{line-height:1.35;font-size:clamp(32px,4vw,54px);margin:20px 0}
+.product .preview{width:100%;max-height:520px;border:1px solid #354366;border-radius:22px;box-shadow:0 20px 65px #0005}
+.product :is(button,input,select,textarea){font:inherit;padding:9px 14px;background:#14213c;color:white;border:1px solid #435879;border-radius:12px;max-width:100%;box-sizing:border-box}
+.product button,.product select{cursor:pointer}
+.product .go,.hub-launch{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;background:linear-gradient(118deg,#50ead0,#73c9fc);color:#09172c;font-weight:800;padding:10px 18px;border-radius:12px;text-decoration:none;margin:6px 0;margin-inline-end:6px}
+.product .go+.go{color:#cfddfa;background:#293858}
+.product form{max-width:610px;margin:5vh auto;background:#0f1a31;padding:clamp(18px,4vw,40px);border:1px solid #273554;border-radius:24px}
+#quiz{text-align:center}#quiz input{width:100px;margin-inline-end:10px}
+@media(max-width:760px){.product article{grid-template-columns:1fr;gap:24px;margin:32px 0}}
+[hidden]{display:none!important}
+#home{min-height:0;padding-block:clamp(28px,4vw,58px)}
+#home h1{font-size:clamp(36px,4.7vw,70px);line-height:1.37}
+#home .hero-scene{height:440px;min-height:0}
+#explore{padding:42px 0;background:linear-gradient(180deg,#0e1830a6,transparent)}
+#explore .explore-toolbar{display:block;margin-block:22px 14px}
+#explore .search-field{width:100%;max-width:none}
+.topics{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:24px}
+.topics button{min-height:42px}
+.hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.hub-card{overflow:hidden;border:1px solid #283753;border-radius:23px;background:linear-gradient(145deg,#17233d,#0d162a);display:flex;flex-direction:column;transition:transform .2s,border-color .2s}
+.hub-card:hover{transform:translateY(-3px);border-color:#6c8bcf}
+.hub-main{display:block;flex:1}
+.hub-cover{width:100%;display:block;aspect-ratio:1.81;object-fit:cover;object-position:center;border-bottom:1px solid #fff1}
+.hub-illustration{padding:13%;object-fit:contain;background:radial-gradient(circle at 45% 30%,#404271,#181d3d)}
+.hub-head,.hub-actions{display:flex;align-items:center;gap:14px;margin:20px 20px 0}
+.hub-head small{font-size:12px;color:#86dfd1}
+.hub-icon{width:52px;height:52px}
+.hub-card h3{font:800 21px/1.5 Cairo,Manrope,sans-serif;overflow-wrap:anywhere;margin:0;text-align:match-parent}
+.hub-card p{margin:12px 20px 0;line-height:1.9;font-size:14px;color:#bdcbe1;overflow-wrap:anywhere}
+.hub-actions{margin-block:15px 20px;justify-content:space-between;font-size:14px}
+.hub-info{padding:10px 4px;color:#c2cfff;font-weight:700}
+.hub-launch{min-width:110px;padding:9px 16px;margin:0}
+.news{display:grid;grid-template-columns:.75fr repeat(3,1fr);gap:14px;align-items:center;padding:32px 0}
+.news h2{margin:2px 0}
+.news a{display:flex;align-items:center;gap:12px;background:#121f38;border-radius:16px;padding:18px 14px;font-weight:700;font-size:14px}
+.news a:hover{color:#7df4de}
+#editor label{display:grid;gap:5px;margin:14px 0}
+#editor :is(input,select,textarea){width:100%;min-width:0}
+@media(max-width:980px){.hub-grid,.news{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.hub-grid,.news{grid-template-columns:minmax(0,1fr)}#explore{padding:26px 0}.topics{gap:6px}.topics button{font-size:12px;padding:6px 11px}#home h1{font-size:clamp(29px,8vw,38px)}.hub-card p{font-size:14px}.hub-head,.hub-actions{margin-inline:16px}.hub-head h3{font-size:19px}.hub-head{margin-top:15px}.hub-cover{aspect-ratio:2}.news{padding:14px 0}.news a{padding:12px}}
+.toast:empty{display:none}
+.topics button.filter-chip{flex:0 0 auto;min-width:0}
+@media(max-width:650px){.topics{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px}.topics button.filter-chip{width:auto;white-space:nowrap}}

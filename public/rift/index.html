@@ -1,0 +1,103 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>RIFT 3.0 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#070d20;color:#f6fbff;font:bold 15px Arial,sans-serif;overflow:hidden;--a:#49f5da}
+canvas,section,#hud{position:fixed;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+section{background:radial-gradient(ellipse at 50% 34%,#16305a99,#060b1df7 76%);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3vh 16px;gap:min(2.1vh,18px)}
+button{border:1px solid #ffffff29;border-radius:15px;color:white;background:#121e37;font:bold 16px Arial;cursor:pointer;padding:12px 16px;min-height:44px}
+button:active{transform:scale(.94)}
+.primary{font-size:21px;width:min(310px,86vw);color:#041723;background:var(--a);border:0;box-shadow:0 5px 0 #208d92,0 10px 36px #20f5dd26;padding:15px}
+h1{font:1000 italic min(24vw,12vh,108px)/.9 Arial;letter-spacing:-.075em;margin:0;padding-right:.12em;transform:skew(-5deg);text-shadow:0 5px #326596}
+h1 span,b{color:var(--a)}
+small{font:800 11px Arial;letter-spacing:4px;color:#94aecf}
+#hero{height:min(32vh,320px);width:min(104vw,490px);overflow:visible}
+p{line-height:1.8;margin:0;color:#c8d5ef;font-size:clamp(13px,2vh,17px)}
+#colors{display:flex;gap:17px;direction:ltr;margin:6px}
+#colors button{min-height:0;width:26px;height:26px;border-radius:50%;padding:0;border:0}
+.selected{outline:2px solid white;outline-offset:4px}
+#top{position:fixed;top:max(16px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center}
+#hud{pointer-events:none;direction:ltr}
+#hud button{pointer-events:auto}
+#pause,#stats,#clock,#rank,#sound,#best{background:#09132be8;box-shadow:0 0 0 1px #ffffff18;border-radius:14px;padding:11px 14px}
+#pause{position:absolute;right:14px;top:30px}
+#stats{position:absolute;left:14px;top:30px;font-size:20px}
+#clock{position:absolute;left:50%;transform:translateX(-50%);top:30px;font-size:19px}
+#rank{position:absolute;top:90px;left:14px;font-size:12px;line-height:1.7}
+#boost{position:absolute;bottom:max(32px,env(safe-area-inset-bottom));right:24px;width:74px;height:74px;border-radius:50%;font-size:30px;color:var(--a);border:3px solid var(--a)}
+#notice{position:absolute;top:28%;width:100%;text-align:center;font-size:19px;text-shadow:0 2px 4px #000;direction:rtl}
+#panel{background:#060d21e8}
+h2{font-size:36px;margin:0}
+@media(max-height:560px){#hero{display:none}section{gap:10px}#top{top:6px}h1{font-size:48px}}
+section{gap:min(1.5vh,13px);padding:8vh 12px 2vh}#hero{height:min(25vh,250px);width:min(88vw,410px)}h1{font-size:min(22vw,10vh,100px)}#menu p{font-size:14px}#top{top:max(25px,env(safe-area-inset-top))}#menu .primary{margin-bottom:6px}.row{width:min(310px,86vw);display:flex;gap:10px}.row button{flex:1}#stats{font-size:16px;padding:12px 8px}#clock{font-size:15px}#dock{position:fixed;inset:0;display:grid;place-content:center;pointer-events:none}#show{width:260px;height:154px;position:static}input{width:190px;user-select:text;touch-action:auto;text-align:center;color:white;font:bold 22px monospace;background:#162441;padding:12px;border:1px solid #465989;border-radius:12px;letter-spacing:4px}#roomCode{color:var(--a);font:bold 26px monospace;letter-spacing:4px}#lobby p,#panel p{max-width:320px}#shop,#lobby{background:#081028ef;padding:18px}#gold{color:#ffd675}#rank{font-size:11px}#boost{display:none}#notice{pointer-events:none}#shop h2{font-size:24px}
+@media(max-height:690px){#hero{height:18vh}#top{top:12px}#menu p{font-size:12px}h1{font-size:48px}#menu{padding-top:70px}section{gap:9px}}@media(max-height:510px){section{overflow:auto;justify-content:flex-start}#top{position:static}#menu{padding-top:10px}#show{height:85px}}
+</style>
+<style>
+:root{--glass:linear-gradient(145deg,#1b2847ed,#101832ec);--mw:min(89vw,390px)}
+body{font-family:Arial,sans-serif;background:#050919}
+section{padding: max(28px,5vh) 14px 16px;gap:clamp(9px,1.75vh,17px);background:radial-gradient(ellipse at top,#193454db,#070b1dfc 72%)}
+button{background:var(--glass);border:1px solid #92baff36;box-shadow:inset 0 1px #ffffff10,0 4px 10px #01061744;transition:transform .14s}
+button:active{transform:translateY(2px) scale(.975)}
+#menu{background:none;gap:clamp(8px,1.6vh,16px);padding: max(80px,10vh) 0 3vh}
+#top{top:max(30px,env(safe-area-inset-top));position:fixed;right:auto;left:50%;transform:translateX(-50%);width:var(--mw);gap:10px;direction:ltr}
+#top>*{background:#0c1429be;border:1px solid #ffffff22;border-radius:30px;padding:9px 12px;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:none}
+#top #best{flex:1;direction:rtl;gap:9px}#wallet,#gold{color:#ffd782}
+#logo{width:min(58vw,30vh,265px);overflow:visible;filter:drop-shadow(0 6px 0 #294269)}
+#menu small{font-size:10px;letter-spacing:5px;color:#c2ddff}
+#space{height:clamp(100px,30vh,320px);width:var(--mw);position:relative;flex-shrink:1}
+#craft{position:absolute;bottom:0;left:0;right:0;font:bold 11px monospace;letter-spacing:3px;color:white;text-shadow:0 1px 6px black}
+#colors{gap:21px;margin:4px 0 9px}#colors button{height:23px;width:23px;box-shadow:inset 0 3px 2px #ffffff66,inset 0 -3px 1px #0003}
+.primary,.row,#difficulty,#progressBtn{width:var(--mw)}
+.primary{background:linear-gradient(105deg,#ffffff55,transparent 60%),var(--a);box-shadow:0 4px #0006, inset 0 -4px #0002,inset 0 2px #fff8;padding:16px;min-height:56px}
+#difficulty{display:flex;border-radius:14px;border:1px solid #8eb3fa35;padding:4px;background:#060c1ebd}
+#difficulty button{flex:1;border:none;box-shadow:none;background:none;padding:6px;min-height:33px;font-size:14px;color:#9aafd1}
+#difficulty .on{background:#223657;color:white;box-shadow:0 1px 3px #0005;border-radius:10px;color:var(--a)}
+#menu .row button{min-height:52px}
+#progressBtn{background:transparent;border:none;box-shadow:none;color:#aec1e5;font-size:14px;min-height:34px;padding:4px}
+#profile,#shop,#lobby,#panel{background:radial-gradient(ellipse at 60% 25%,#17395afc,#070d20fc 70%)}
+#profile p,#shop p{font-size:14px;max-width:350px}
+#profile h2,#shop h2{font-size:30px}
+#records,#results{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:var(--mw)}
+#records div,#results div,#mission{background:var(--glass);border:1px solid #ffffff17;border-radius:15px;padding:14px 4px;color:#b9cae8;font-size:13px}
+#records b,#results b{display:block;font:bold 22px Arial;margin-bottom:6px}
+#mission{width:var(--mw);padding:16px;text-align:right;font-size:15px;line-height:1.9}
+meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-top:9px}
+#show{width:min(87vw,360px);height:auto;max-height:32vh;object-fit:contain}
+#shelf{display:flex;gap:5px;direction:ltr;width:var(--mw)}
+#shelf button{flex:1;min-width:0;padding:7px 0;color:#afbee3;font-size:11px}
+#shelf .current{border:1px solid var(--a);color:white;background:#274267}
+#shelf canvas{position:static;display:block;width:100%;height:auto}
+#model{background:none;border:none;letter-spacing:3px;box-shadow:none}#next,#prev{max-width:60px}
+#lobby,#profile,#shop{overflow-y:auto;touch-action:pan-y;justify-content:safe center}
+#profile *,#shop *,#lobby *{touch-action:pan-y}
+#hud{background:linear-gradient(#04081fa6,transparent 24%,transparent 78%,#050a1e70)}
+#rank,#clock,#stats,#pause{background:#080e24da;border:1px solid #c1dbff24;box-shadow:0 4px 14px #04092333}
+#stats{top:34px;font-size:17px;padding:10px 12px}
+#clock{top:34px;left:56%;font-size:14px}
+#pause{top:34px}
+#rank{padding:9px 11px;line-height:2;font-size:12px}
+#notice{top:31%;font-size:16px}
+#notice:not(:empty){width:max-content;max-width:90%;position:fixed;right:auto;left:50%;transform:translateX(-50%);border-radius:22px;padding:9px 18px;background:#060f24e8;border:1px solid #ffffff24}
+#hint{position:absolute;bottom:38px;right:18px;text-align:right;font-size:13px;direction:rtl;background:#081020dd;padding:9px 13px;border-radius:18px}
+#hint:empty{display:none}
+@media(max-height:680px){#menu{gap:7px;padding:67px 0 10px}#top{top:16px}#logo{width:150px}#menu .row button,.primary{min-height:44px;padding:10px}#space{height:25vh}#colors{margin:4px 0}#show{max-height:22vh}#menu small{font-size:9px}}
+@media(max-height:490px){#menu{flex-direction:row;flex-wrap:wrap;align-content:center;padding-top:5px}#space,#menu small,#top{display:none}#logo{width:120px}#menu .row,#play,#difficulty{width:42vw}}
+</style>
+<canvas id="game"></canvas>
+<div id="hud" hidden><div id="stats"></div><div id="clock"></div><button id="pause">Ⅱ</button><div id="rank"></div><button id="boost">ϟ</button><div id="hint"></div><div id="notice"></div></div>
+<section id="menu">
+<div id="top"><button id="sound"></button><div id="best"></div><div id="wallet"></div></div>
+<svg id="logo" viewBox="0 0 295 70" aria-label="RIFT"><path fill="white" fill-rule="evenodd" d="M0 68L17 2H83L94 14 87 39 68 46 82 68H55L40 44H29L23 68ZM34 18L31 30H64L68 18ZM91 68L108 2H132L115 68ZM127 68L144 2H217L212 19H163L161 29H201L197 45H157L151 68Z"/><path fill="var(--a)" d="M225 2H295L290 20H267L254 68H230L243 20H220Z"/></svg>
+<small>ORBITAL　 ARENA</small>
+<div id="space"><div id="craft" dir="ltr"></div></div>
+<div id="colors"></div>
+<div id="difficulty"><button>هادئ</button><button>متوازن</button><button>محترف</button></div>
+<button class="primary" id="play">ابدأ الجولة　◀</button>
+<div class="row"><button id="friends">تحدّي صديق</button><button id="store">المتجر　◆</button></div>
+<button id="progressBtn">سجلّي　·　مهمة اليوم　·　طريقة اللعب</button>
+</section>
+<section hidden id="profile"><small>RIFT　 /　 LOG</small><h2>سجلّ الطيّار</h2><div id="records"></div><div id="mission"></div><h3>طريقة اللعب</h3><p>اسحب من أي مكان لتوجيه المركبة. ارجع لأرضك أو أغلق حلقة على خطّك لتضمّ ما بداخلها.</p><p>اقطع خطّ خصمك لتأخذ أرضه كاملة. إذا قطع خطّك، تنتهي جولتك. عند الحافة ستنعطف تلقائيًا.</p><p>في الفردي، سيطر على الخريطة كلها. في التحدّي، آخر لاعب يصمد يفوز.</p><button class="primary" id="backlog">رجوع</button></section>
+<section id="shop" hidden><small>RIFT　 /　 HANGAR</small><h2>متجر المركبات</h2><div id="gold"></div><canvas id="show" width="520" height="308"></canvas><div class="row"><button id="prev">❮</button><button id="model" disabled></button><button id="next">❯</button></div><div id="shelf"></div><button id="buy" class="primary"></button><p>اكسب العملات بالتوسّع وقطع مسارات الخصوم</p><button id="shopBack">رجوع</button></section>
+<section id="lobby" hidden><small>RIFT　 /　 DUEL</small><h2>تحدّي صديق</h2><p>مواجهة مباشرة بين لاعبين. آخر مركبة تصمد تفوز. شارك الرمز مع صديق تثق فيه فقط.</p><button id="host" class="primary">أنشئ غرفة</button><div dir="ltr" id="roomCode"></div><input dir="ltr" id="pin" maxlength="8" placeholder="رمز الغرفة" autocapitalize="characters" autocomplete="off"><button id="join">انضم بالرمز</button><p id="status"></p><button id="launch" class="primary" hidden>ابدأ المواجهة</button><button id="leave">رجوع</button></section>
+<section id="panel" hidden><small>RIFT　 /　 ARENA</small><h2 id="title"></h2><p id="summary"></p><div id="results"></div><button class="primary" id="again"></button><button id="home">القائمة الرئيسية</button></section>
+<script src="./g0.js"></script><script src="./g1.js"></script></html>

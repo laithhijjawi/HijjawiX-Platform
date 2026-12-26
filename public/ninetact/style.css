@@ -25,3 +25,7 @@ footer{margin:18px 0}footer button{flex:1}
 #reset{background:#21d4fd;color:#061426}
 details{color:#bdcce0;font-size:15px}
 :focus-visible{outline:3px solid gold}
+.network{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:10px;color:#94f3dc;font-size:14px}
+.network span:empty{display:none}
+#create,#invite,#join{flex:1;background:#122e41;border-color:#277088;color:#98efff}
+[hidden]{display:none!important}

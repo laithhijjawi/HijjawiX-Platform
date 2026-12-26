@@ -1,0 +1,73 @@
+import {transition} from './room.js';
+import owner from './owner.js';
+import {defaults,valid,product,sitemap} from './catalog.js';
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const fail=n=>json({error:n},n);
+const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
+export class Hub {
+  constructor(ctx){this.db=ctx.storage}
+  async alarm(){await this.db.deleteAll()}
+  async fetch(req){
+    const path=new URL(req.url).pathname;
+    if(path==='/hx/catalog'){
+      const current=await this.db.get('catalog')||{items:defaults,version:0};
+      if(req.method==='GET')return json(current);
+      const {item,version}=await req.json();
+      if(version!==current.version)return fail(409);
+      if(!valid(item))return fail(400);
+      const items=current.items.filter(a=>a.id!==item.id);
+      if(items.length>=60)return fail(400);
+      const next={items:[item,...items],version:version+1};
+      await this.db.put('catalog',next);
+      return json(next);
+    }
+    const data=await req.json();
+    const previous=await this.db.get('room');
+    const {room,view,error}=transition(previous,data,Date.now());
+    if(error)return fail(error);
+    if(previous!==room){
+      await this.db.put('room',room);
+      await this.db.setAlarm(room.expires);
+    }
+    return json(view);
+  }
+}
+export default {
+ async fetch(req,env){
+  const url=new URL(req.url),p=url.pathname;
+  const hub=name=>env.HUB.get(env.HUB.idFromName(name));
+  if(p.startsWith('/hx/')){
+    if(p==='/hx/catalog'&&req.method==='GET')return hub('catalog').fetch(req);
+    if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return fail(403);
+    if(Number(req.headers.get('Content-Length')||Infinity)>4096)return fail(413);
+    if(p==='/hx/catalog'){
+      const token=req.headers.get('Authorization')||'';
+      if(!token.startsWith('Bearer ')||await digest(token.slice(7))!==(env.OWNER_HASH||owner))return fail(401);
+    }else if(!/^\/hx\/room\/[a-f0-9]{32}$/.test(p))return fail(404);
+    let data;
+    try{data=await req.clone().json()}catch{return fail(400)}
+    if(!data||typeof data!=='object')return fail(400);
+    return hub(p==='/hx/catalog'?'catalog':p).fetch(req);
+  }
+  if(p==='/sitemap.xml'||p.startsWith('/apps/')){
+    const {items}=await (await hub('catalog').fetch(url.origin+'/hx/catalog')).json();
+    if(p==='/sitemap.xml')return new Response(sitemap(items),{headers:{'Content-Type':'application/xml'}});
+    const app=items.find(a=>p==='/apps/'+a.id+'/');
+    if(!app)return new Response('404',{status:404});
+    return new Response(product(app),{headers:{'Content-Type':'text/html;charset=utf-8','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"}});
+  }
+  const upstream=await env.ASSETS.fetch(req);
+  const res=new Response(upstream.body,upstream);
+  const csp=res.headers.get('Content-Security-Policy');
+  if(csp && (p.startsWith('/ev-diagnostic/')||p.startsWith('/rift/'))){
+    const allowed=p.startsWith('/rift/')?'https://0.peerjs.com wss://0.peerjs.com':'https://ev-api.hijjawix.com';
+    res.headers.set('Content-Security-Policy',csp.replace("connect-src 'self';","connect-src 'self' "+allowed+";"));
+  }
+  if(p.startsWith('/tesla-sound/'))res.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=(self), payment=()');
+  if(p.startsWith('/downloads/')&&res.status===200){
+    res.headers.set('Content-Disposition','attachment');
+    res.headers.set('Content-Type',p.endsWith('.apk')?'application/vnd.android.package-archive':'application/octet-stream');
+  }
+  return res;
+ }
+};
