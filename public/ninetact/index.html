@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NINETACT · XO | Hijjawi X</title>
+<meta name="description" content="العب إكس أو الكلاسيكية أو تحدّي تسع لوحات ضد صديق أو الكمبيوتر. Play NINETACT Classic and Ultimate Tic-Tac-Toe.">
+<link rel="canonical" href="https://hijjawix.com/ninetact/">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="/logo.svg">
+<main>
+<header><a href="/#category/entertainment" data-en="Games">الألعاب</a><h1><img src="./logo.svg" alt="NINETACT"></h1><button id="lang">EN</button></header>
+<div class="controls">
+<select id="mode" aria-label="Mode / النمط"><option data-en="Classic">كلاسيكي</option><option data-en="Ultimate">تسع لوحات</option></select>
+<select id="rival" aria-label="Opponent / الخصم"><option data-en="Computer">الكمبيوتر</option><option data-en="2 players">لاعبان</option></select>
+<select id="skill" aria-label="Difficulty / المستوى"><option data-en="Easy">سهل</option><option selected data-en="Normal">متوسط</option><option data-en="Master">محترف</option></select>
+</div>
+<div class="score" dir="ltr"><b>X　<span>0</span></b><strong id="status" role="status" dir="auto"></strong><b>O　<span>0</span></b></div>
+<div id="grid" dir="ltr"></div>
+<footer><button id="reset" data-en="New round">جولة جديدة</button><button id="share" hidden data-en="Share result">شارك النتيجة</button></footer>
+<details><summary data-en="How to play">كيف تلعب؟</summary>
+<p data-en="Classic · Get three marks in a row, column or diagonal. X starts.">في الكلاسيكي يبدأ X. اجمع ثلاث علامات في صف أو عمود أو قطر لتفوز.</p>
+<p data-en="Ultimate · Win three small boards in a line. Your cell sends your opponent to the matching board. For example, the top right cell sends them to the top right board. If closed, any open board is allowed.">في نمط التسع لوحات، اربح ثلاث لوحات على خط واحد. إذا اخترت الخانة العلوية اليمنى مثلاً، يلعب خصمك في اللوحة العلوية اليمنى. إذا كانت مغلقة، يختار أي لوحة مفتوحة.</p></details>
+</main><script type="module" src="./game.js"></script>
+</html>

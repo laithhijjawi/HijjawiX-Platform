@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="640" viewBox="0 0 1800 640">
+  <rect width="1800" height="640" rx="44" fill="#070D18"/>
+  <g transform="translate(55 85)">
+    <rect width="470" height="470" rx="82" fill="#18243A" stroke="#263B5E" stroke-width="6"/>
+    <g transform="translate(108 108)" fill="none" stroke-linecap="round">
+      <path d="M84 0v254M169 0v254M0 84h254M0 169h254" stroke="#536987" stroke-width="6"/>
+      <path d="M20 20l44 44M64 20L20 64" stroke="#21D4FD" stroke-width="18"/>
+      <circle cx="127" cy="127" r="28" stroke="#A855F7" stroke-width="18"/>
+      <path d="M190 190l44 44M234 190l-44 44" stroke="#21D4FD" stroke-width="18"/>
+      <path d="M42 42L212 212" stroke="#FFC748" stroke-width="11"/>
+      <circle cx="42" cy="42" r="7" fill="#FFC748" stroke="none"/>
+      <circle cx="127" cy="127" r="7" fill="#FFC748" stroke="none"/>
+      <circle cx="212" cy="212" r="7" fill="#FFC748" stroke="none"/>
+    </g>
+  </g>
+  <text x="560" y="305" font-family="Arial, Helvetica, sans-serif" font-size="175" font-weight="800" letter-spacing="-5" fill="#F7F9FF">NINE<tspan fill="#21D4FD">TACT</tspan></text>
+  <rect x="560" y="350" width="840" height="10" rx="5" fill="#A855F7"/>
+  <text x="560" y="438" font-family="Arial, Helvetica, sans-serif" font-size="42" letter-spacing="5" fill="#94A3BE">THINK. SEND. CONQUER.</text>
+  <text x="560" y="535" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="700" letter-spacing="5" fill="#FFC748">BY HIJJAWI</text>
+</svg>
