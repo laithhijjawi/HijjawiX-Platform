@@ -1,3 +1,4 @@
+import {RecoveryRoom} from './recovery.js';
 import {openSeat,relay,release} from './rift.js';
 import {transition} from './room.js';
 import owner from './owner.js';
@@ -10,14 +11,24 @@ export class Hub {
   webSocketMessage(socket,message){relay(this.ctx,socket,message)}
   webSocketClose(socket){release(this.ctx,socket)}
   webSocketError(socket){release(this.ctx,socket)}
-  async alarm(){await this.db.deleteAll()}
+  async recovery(){
+    if(!this.group)this.group=this.db.get('players').then(saved=>new RecoveryRoom(this.db,saved))
+    return this.group
+  }
+  async alarm(){
+    if(this.group||await this.db.get('players'))return (await this.recovery()).expire()
+    await this.db.deleteAll()
+  }
   async fetch(req){
     const path=new URL(req.url).pathname;
-    if(path.startsWith('/hx/rift/'))return openSeat(this.ctx,req);
+    if(path.startsWith('/hx/rift/')){
+      if(new URL(req.url).searchParams.get('v')==='6')return (await this.recovery()).accept()
+      return openSeat(this.ctx,req)
+    }
     if(path==='/hx/catalog'){
       const current=await this.db.get('catalog')||{items:defaults,version:0};
       if(req.method==='GET'){
-        const items=current.items.map(a=>a.id==='rift'&&['/downloads/RIFT-3.0.apk','/downloads/RIFT-4.0.apk','/downloads/RIFT-4.1.apk','/downloads/RIFT-4.2.apk'].includes(a.apk)
+        const items=current.items.map(a=>a.id==='rift'&&['/downloads/RIFT-3.0.apk','/downloads/RIFT-4.0.apk','/downloads/RIFT-4.1.apk','/downloads/RIFT-4.2.apk','/downloads/RIFT-4.3.apk'].includes(a.apk)
           ? {...a,...defaults.find(d=>d.id==='rift')} : a);
         return json({...current,items});
       }
@@ -52,7 +63,7 @@ export default {
   const hub=name=>env.HUB.get(env.HUB.idFromName(name));
   if(/^\/hx\/rift\/[A-Z2-9]{8}$/.test(p)){
     if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket'||req.headers.get('Origin')!==url.origin)return fail(403);
-    return hub(p).fetch(req);
+    return hub(url.searchParams.get('v')==='6'?'v6'+p:p).fetch(req);
   }
   if(p.startsWith('/hx/')){
     if(p==='/hx/catalog'&&req.method==='GET')return hub('catalog').fetch(req);

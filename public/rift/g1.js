@@ -94,7 +94,7 @@ function labelForResult(a){return computer(a)?names[a.id]:roundSeats[a.id-1].nam
 function finish(id,reason){
 if(result)return;result={id,reason};mode='end';stick=null
 if(online&&!guest)sync(true)
-if(online){placeMic('panel');$('home').textContent=guest?'مغادرة الغرفة':'إغلاق الغرفة'}
+if(online){placeMic('panel');$('home').textContent='مغادرة الغرفة'}
 let win=id===me.id,gain=Math.max(0,Math.floor((peak-129)/55))+me.kills*20+(win?40:0)
 record.games++;record.wins+=+win;record.kills+=me.kills
 try{localStorage.riftLog=JSON.stringify(record)}catch{}
@@ -108,10 +108,10 @@ let prior
 window.hold=()=>{if(online||!['ready','run'].includes(mode))return;$('results').innerHTML=tiles([[pct(me),'المساحة'],[me.kills,'إقصاءات'],[loops,'توسّعات']]);prior=mode;mode='paused';stick=null;$('panel').hidden=false;$('hud').hidden=true;$('title').textContent='اللعبة متوقفة';$('summary').textContent='سيطر على الخريطة كاملة للفوز';$('again').textContent='متابعة'}
 $('pause').onclick=()=>{
  if(!online)return hold()
- if(confirm(guest?'مغادرة الغرفة؟':'إغلاق الغرفة لكل اللاعبين؟'))home()
+ if(confirm(guest?'مغادرة الغرفة؟':'مغادرة الغرفة ونقل الإدارة للاعب آخر؟'))home()
 }
 document.onvisibilitychange=()=>{if(document.hidden)hold()}
-$('again').onclick=()=>{if(online){if(guest||seats.length<2)waiting();else launch()}else if(mode==='end')start();else{$('panel').hidden=true;$('hud').hidden=false;mode=prior}}
+$('again').onclick=()=>{if(online){if(guest||connected()<2)waiting();else launch()}else if(mode==='end')start();else{$('panel').hidden=true;$('hud').hidden=false;mode=prior}}
 function steer(x,y){
 if(!['ready','run','count'].includes(mode)||me.dead)return
 let angle=Math.atan2(y/.79,x);direct(me,angle)
@@ -300,11 +300,12 @@ function elite(a){
  direct(a,Math.atan2(y-a.y,x-a.x));a.angle=a.goal
  if(Math.hypot(x-a.x,y-a.y)<.32)a.plan.shift()
 }
+function botLevel(){return online?roomLevelIndex:level}
 function bot(a){
- if(level===3)return elite(a)
+ if(botLevel()===3)return elite(a)
  if(!(a.nextScan>elapsed)){
- a.nextScan=elapsed+[1.3,.58,.28][level]
- let radius=[6,13,21][level],target=null
+ a.nextScan=elapsed+[1.3,.58,.28][botLevel()]
+ let radius=[6,13,21][botLevel()],target=null
  for(let other of actors){
  if(other===a||other.dead||!other.path.length)continue
  for(let i=0;i<other.path.length;i+=2){
@@ -318,12 +319,12 @@ function bot(a){
  if(!a.plan.length){
  let best=-Infinity
  for(let j=0;j<5;j++){
- let angle=Math.random()*Math.PI*2,r=12+Math.random()*13+level*1.5,dx=Math.cos(angle)*r,dy=Math.sin(angle)*r
+ let angle=Math.random()*Math.PI*2,r=12+Math.random()*13+botLevel()*1.5,dx=Math.cos(angle)*r,dy=Math.sin(angle)*r
  let pts=[[a.x+dx,a.y+dy],[a.x+dx-dy*.8,a.y+dy+dx*.8],[a.x-dy*.8,a.y+dx*.8],[a.x,a.y]]
  let score=Math.random()*3
  for(let p of pts){
  p[0]=Math.max(2,Math.min(N-2,p[0]));p[1]=Math.max(2,Math.min(N-2,p[1]))
- let owner=land[cell(...p)];score+=owner===a.id?-2:owner?1+level:1
+ let owner=land[cell(...p)];score+=owner===a.id?-2:owner?1+botLevel():1
  }
  if(score>best){best=score;a.plan=pts}
  }
@@ -333,9 +334,9 @@ function bot(a){
 function move(a,dt){
 if(a.dead||result)return
 a.cool=Math.max(0,a.cool-dt)
-if(computer(a))bot(a)
+if(computer(a)||(online&&seats.some(p=>p.id===roundSeats[a.id-1]?.id&&p.away)))bot(a)
 else{let diff=a.goal-a.angle;a.angle+=Math.max(-dt*12,Math.min(dt*12,Math.atan2(Math.sin(diff),Math.cos(diff))))}
-let speed=!computer(a)?12:level===3?12:[6.8,9.1,11][level]+a.id*.16
+let speed=!computer(a)?12:botLevel()===3?12:[6.8,9.1,11][botLevel()]+a.id*.16
 advance(a,speed*dt)
 let k=cell(a.x,a.y),id=track[k]
 if(id&&id!==a.id)crash(actors[id-1],a);if(result)return
@@ -527,8 +528,40 @@ onkeydown=e=>{let k=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.k
 
 let lastTurn=0,pendingAngle=null,link,hostPaint,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
 let roomLevelIndex, seats=[],roundSeats=[],mySeat=0,roomPin=''
+let roomOwner=0,playing=false,retryTimer,toastTimer
+const memoryPasses=new Map()
+function savePass(pin,key){
+ const item={pin,key,time:Date.now()}
+ memoryPasses.set(pin,item)
+ try{
+  localStorage.setItem('riftSeat.'+pin,JSON.stringify(item))
+  localStorage.riftLast=pin
+ }catch{}
+}
+function passFor(pin){
+ let item=memoryPasses.get(pin)
+ try{item=JSON.parse(localStorage.getItem('riftSeat.'+pin))||item}catch{}
+ return item&&item.pin===pin&&typeof item.key==='string'?item:null
+}
+function forget(pin){
+ memoryPasses.delete(pin)
+ try{localStorage.removeItem('riftSeat.'+pin);if(localStorage.riftLast===pin)localStorage.removeItem('riftLast')}catch{}
+}
+function resumeButton(){
+ let pin=[...memoryPasses.keys()].pop()
+ try{pin=localStorage.riftLast||pin}catch{}
+ const item=passFor(pin),button=$('resumeRoom')
+ button.hidden=!item||Date.now()-item.time>600000
+ button.textContent='↻ عودة إلى الغرفة '+(pin||'')
+ button.onclick=()=>{$('pin').value=pin;connect(true)}
+}
+function notice(message){
+ clearTimeout(toastTimer);$('roomNotice').textContent=message
+ toastTimer=setTimeout(()=>{$('roomNotice').textContent=''},4700)
+}
+const connected=()=>seats.filter(p=>!p.away).length
 function standings(rounds,cpuWins){
- const list=seats.map(p=>({name:p.name,wins:p.wins||0,self:p.id===mySeat}))
+ const list=seats.map(p=>({name:p.name,wins:p.wins||0,self:p.id===mySeat,away:p.away,owner:p.id===roomOwner}))
  if(cpuCount)list.push({name:'الكمبيوتر',wins:cpuWins||0})
  list.sort((a,b)=>b.wins-a.wins)
  const table=document.createElement('table')
@@ -542,11 +575,19 @@ function standings(rounds,cpuWins){
   const row=body.insertRow(),name=document.createElement('bdi')
   name.textContent=p.name;row.insertCell().append(name)
   if(p.self){row.className='mine';row.cells[0].append(' · أنت')}
+  if(p.owner)row.cells[0].append(' · المضيف')
+  if(p.away)row.cells[0].append(' · منقطع')
   row.insertCell().textContent=p.wins
  }
  for(const id of ['lobbyScores','endScores']){$(id).replaceChildren(table.cloneNode(true));$(id).hidden=false}
 }
 function disconnect(){
+ clearTimeout(retryTimer);clearTimeout(toastTimer);$('roomNotice').textContent=''
+ if(roomReady&&roomPin){
+  const item=passFor(roomPin);if(item)savePass(roomPin,item.key)
+  send({t:'leave'})
+ }
+ roomOwner=0;playing=false
  $('lobbyScores').hidden=$('endScores').hidden=true
  stopScan();pendingAngle=null;stopVoice();inviteURL=''
  const old=link;link=null;clearInterval(watch);online=guest=roomReady=false;old?.close()
@@ -556,25 +597,25 @@ function disconnect(){
 }
 function statusText(s){$('status').textContent=s}
 function lobby(){
- disconnect();$('setup').hidden=false;$('invitation').hidden=true
+ disconnect();resumeButton();$('setup').hidden=false;$('invitation').hidden=true
  $('bots').children[cpuCount].click();mode='lobby';$('menu').hidden=$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false;$('roomCode').textContent='';$('launch').hidden=true
  $('host').disabled=$('join').disabled=false;$('pin').value='';statusText('أبقِ اللعبة مفتوحة أثناء التحدّي.')
 }
 function waiting(){
  mode='lobby';online=false;$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false
- $('leave').textContent=guest?'مغادرة الغرفة':'إغلاق الغرفة'
+ $('leave').textContent='مغادرة الغرفة'
  if(!guest&&!inviteURL)showRoom(roomPin)
  $('team').hidden=false
  $('team').replaceChildren()
  for(let i=1;i<=6;i++){
-  const cell=document.createElement('span'),taken=seats.some(p=>p.id===i),bot=i>6-cpuCount
-  cell.className=bot?'cpu':i===mySeat?'mine':taken?'seat':''
+  const cell=document.createElement('span'),taken=seats.find(p=>p.id===i),bot=i>6-cpuCount
+  cell.className=bot?'cpu':taken?.away?'away':i===mySeat?'mine':taken?'seat':''
   cell.textContent=bot?'CPU':taken?i:'·'
   $('team').append(cell)
  }
- statusText('أنت لاعب '+mySeat+' · متصلون '+seats.length+' من '+(6-cpuCount)+' · كمبيوتر '+cpuCount+(cpuCount&&Number.isInteger(roomLevelIndex)?' ('+$('difficulty').children[roomLevelIndex].textContent+')':'')+
-  (guest?' · بانتظار المضيف':seats.length<2?' · بانتظار صديق':''))
- $('launch').hidden=guest||seats.length<2
+ statusText('أنت لاعب '+mySeat+' · متصلون '+connected()+' من '+(6-cpuCount)+' · كمبيوتر '+cpuCount+(cpuCount&&Number.isInteger(roomLevelIndex)?' ('+$('difficulty').children[roomLevelIndex].textContent+')':'')+
+  (playing?' · بانتظار الجولة التالية':guest?' · المضيف '+seats.find(p=>p.id===roomOwner)?.name:' · أنت المضيف'))
+ $('launch').hidden=playing||guest||connected()<2
  placeMic('lobbyMic')
 }
 $('friends').onclick=lobby
@@ -583,30 +624,59 @@ function fail(s){
 }
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')}
 function send(data){if(link?.readyState===1)link.send(JSON.stringify(data))}
-function connect(join){
+function recover(pin,attempt){
+ const item=passFor(pin)
+ lobby()
+ if(!item||Date.now()-item.time>600000)return statusText('تعذّر استعادة المقعد. أدخل رمز الغرفة للانضمام.')
+ $('pin').value=pin
+ statusText('انقطع الاتصال. نحاول استعادة مقعدك تلقائيًا…')
+ retryTimer=setTimeout(()=>connect(true,attempt+1),Math.min(8000,700*2**Math.min(attempt,4)))
+}
+window.addEventListener('online',()=>{
+ if(!link&&mode==='lobby'&&retryTimer&&passFor($('pin').value))connect(true,1)
+})
+function connect(join,attempt=0){
  if(link)return
+ clearTimeout(retryTimer);retryTimer=null
  let pin=join?$('pin').value.trim().toUpperCase():code()
  if(!/^[A-Z2-9]{8}$/.test(pin))return statusText('أدخل الرمز المكوّن من ٨ خانات')
+ const previous=join&&passFor(pin)
  audio();$('setup').hidden=true;guest=join;hostPaint=choice;roomPin=pin
  $('host').disabled=$('join').disabled=true;statusText('جارٍ الاتصال…')
  const protocol=location.protocol==='https:'?'wss:':'ws:'
  let conn
- try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?v=5&role='+(join?'guest':'host')+'&bots='+cpuCount+'&skin='+skin+'&level='+level)}
- catch{return fail('الاتصال غير متاح')}
+ try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?v=6')}
+ catch{return previous?recover(pin,attempt):fail('الاتصال غير متاح')}
  conn.binaryType='arraybuffer'
  stamp=Date.now()
  watch=setInterval(()=>{
   if(conn!==link)return
-  if(roomReady)send({t:'ping'})
-  if(Date.now()-stamp>45000&&!document.hidden)fail('انقطع الاتصال بالغرفة.')
- },5000)
+  if(roomReady){
+   send({t:'ping'})
+   const item=passFor(pin)
+   if(item&&Date.now()-item.time>30000)savePass(pin,item.key)
+  }
+  if(Date.now()-stamp>12500&&!document.hidden){
+   link=null;conn.close();recover(pin,attempt)
+  }
+ },3000)
  conn.onopen=()=>{
   if(conn!==link)return
-  const value=$('pilot').value.trim()
-  try{localStorage.riftPilot=value}catch{}
-  send({t:'name',value})
+  const name=$('pilot').value.trim()
+  try{localStorage.riftPilot=name}catch{}
+  send({t:'hello',role:previous?'resume':join?'guest':'host',key:previous?.key,name,skin,bots:cpuCount,level})
  }
- conn.onclose=()=>{if(conn===link)fail(join&&!roomReady?'الغرفة مكتملة أو الجولة جارية أو الإصدار قديم. جرّب بعد انتهاء الجولة.':null)}
+ conn.onclose=event=>{
+  if(conn!==link)return
+  link=null
+  if(event.code===4001)return fail('انتقلت الجلسة إلى نافذة أخرى.')
+  if(event.code===4003){
+   if(previous){forget(pin);fail('انتهت مهلة العودة. يمكنك الانضمام مجددًا.');$('pin').value=pin;return}
+   return fail('الغرفة مكتملة أو الجولة جارية أو الإصدار قديم. جرّب بعد انتهاء الجولة.')
+  }
+  if(passFor(pin))recover(pin,attempt)
+  else fail('تعذّر الاتصال بالغرفة.')
+ }
  conn.onmessage=({data})=>{
  if(link!==conn)return
  stamp=Date.now()
@@ -614,14 +684,27 @@ function connect(join){
  let v
  try{v=JSON.parse(data)}catch{return}
  if(!v)return
+ if(v.t==='ticket'){savePass(pin,v.key);attempt=0;return}
+ if(v.t==='refresh'){if(!guest&&online&&!result)sync(true);return}
  if(v.t==='roster'){
+  const wasGuest=guest,oldOwner=roomOwner
+  roomOwner=v.host;guest=v.host!==v.you;playing=v.playing
   if(seats.length<v.seats.length)tone(740)
-  seats=v.seats.map(p=>({...p,name:p.name||'لاعب '+p.id}));cpuCount=v.bots;roomLevelIndex=v.level;mySeat=v.you;roomReady=true
+  seats=v.seats;cpuCount=v.bots;roomLevelIndex=v.level;mySeat=v.you;roomReady=true
   standings(v.rounds,v.cpuWins)
   if(mode==='lobby')waiting()
-  else if(mode==='end'&&!guest)$('again').textContent=seats.length<2?'العودة للغرفة ودعوة صديق':'جولة جديدة بنفس الغرفة'
-  else if(online&&!guest&&!result){
-   roundSeats.forEach((p,i)=>{if(!seats.some(s=>s.id===p.id))crash(actors[i],null)})
+  else if(mode==='end'){
+   $('again').textContent=guest?'العودة للغرفة · بانتظار المضيف':connected()<2?'العودة للغرفة ودعوة صديق':'جولة جديدة بنفس الغرفة'
+  }else if(online&&!result&&oldOwner!==roomOwner){
+   notice(guest?'المضيف الجديد · '+seats.find(p=>p.id===roomOwner)?.name:'انتقلت إدارة الغرفة إليك')
+   if(wasGuest&&!guest){
+    track.fill(0)
+    for(const a of actors){
+     for(const k of a.path)track[k]=a.id
+     a.plan=[];a.rethink=0;a.nextScan=0
+    }
+    pendingAngle=null;sync(true)
+   }
   }
   return
  }
@@ -639,10 +722,14 @@ function connect(join){
  if(result)return
 if(v.t==='state'&&online&&Array.isArray(v.a)&&v.a.length===actors.length){
 if(!v.a.every(b=>Array.isArray(b)&&b.length===6&&typeof b[5]==='boolean'&&b.slice(0,4).every(Number.isFinite)&&Array.isArray(b[4])&&b[4].length<=L&&b[4].every(i=>Number.isInteger(i)&&i>=0&&i<L)))return
-const edge=v.edges?.[me.id-1];me.side=Number.isInteger(edge)&&edge>=0&&edge<4?edge:null;me.spin=1;elapsed=v.time;count=v.count;mode=count>0?'count':'run'
+elapsed=v.time;count=v.count;mode=count>0?'count':'run'
 const oldKills=me.kills,wasDead=me.dead,oldSize=me.size
 v.a.forEach(([x,y,angle,kills,path,dead],i)=>{
  const a=actors[i]
+ const edge=v.edges?.[i]
+ a.side=Number.isInteger(edge)&&edge>=0&&edge<4?edge:null
+ a.spin=v.spins?.[i]===-1?-1:1
+ a.goal=Number.isFinite(v.goals?.[i])?v.goals[i]:angle
  if(dead&&!a.dead)burst(a)
  Object.assign(a,{x,y,angle,kills:Math.min(actors.length-1,kills),path,dead})
 })
@@ -662,14 +749,14 @@ hud();if(v.end)finish(v.end.id,String(v.end.reason).slice(0,40))
 $('host').onclick=()=>connect(false);$('join').onclick=()=>connect(true)
 function launch(){
  if(link?.readyState!==1)return fail()
- if(!guest&&seats.length>=2){audio();send({t:'begin',paint:hostPaint})}
+ if(!guest&&connected()>=2){audio();send({t:'begin',paint:hostPaint})}
 }
 $('launch').onclick=launch
 function sync(force=false){
 if(!online||guest||link?.readyState!==1)return
 if(!force&&(performance.now()-lastSync<42||link.bufferedAmount>50000))return
 lastSync=performance.now()
-send({t:'state',count,time:elapsed,a:actors.map(a=>[a.x,a.y,a.angle,a.kills,a.path,a.dead]),edges:actors.map(a=>a.side??null),rows:force||lastSent!==revision?rows:null,end:result})
+send({t:'state',count,time:elapsed,a:actors.map(a=>[a.x,a.y,a.angle,a.kills,a.path,a.dead]),edges:actors.map(a=>a.side??null),goals:actors.map(a=>a.goal),spins:actors.map(a=>a.spin),rows:force||lastSent!==revision?rows:null,end:result})
 lastSent=revision
 }
 function frame(t){
