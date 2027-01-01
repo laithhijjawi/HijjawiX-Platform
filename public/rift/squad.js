@@ -1,12 +1,14 @@
-// The room owner simulates all computer players. Only two human seats exist.
+// The room owner simulates all computer players. Computer seats are reserved before joining.
 let cpuCount=0,inviteURL=''
 const validCount=n=>Number.isInteger(n)&&n>=0&&n<=4
-const computer=a=>online?a.id>2:a!==me
+const computer=a=>online?a.id>roundSeats.length:a!==me
 function slotsFor(n){
  const bots=[[33,30],[110,113],[110,30],[33,113]]
  return [[47,72],[96,72],...bots.slice(0,n)]
 }
 function initSquad(){
+ $('scan').onclick=scanRoom
+ $('cancelScan').onclick=stopScan
  for(let i=0;i<=4;i++){
   const b=document.createElement('button')
   b.textContent=i
@@ -14,7 +16,7 @@ function initSquad(){
    if(link)return
    cpuCount=i
    for(const item of $('bots').children)item.setAttribute('aria-pressed',String(item===b))
-   $('total').textContent='لاعبان + '+i+' كمبيوتر · المجموع '+(i+2)
+   $('total').textContent='حتى '+(6-i)+' أصدقاء · '+i+' كمبيوتر'
    tone(340+i*80)
   }
   $('bots').append(b)
@@ -45,8 +47,8 @@ function initSquad(){
  }
  musicButton()
  window.addEventListener('pagehide',()=>{if(link)home();else stopVoice()})
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()})
- document.addEventListener('pointerdown',()=>{if(online&&ac?.state==='suspended'){audio();$('voiceState').textContent=''}})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVoice();stopScan()}})
+ document.addEventListener('pointerdown',()=>{if(roomReady&&ac?.state==='suspended'){audio();$('voiceState').textContent=''}})
 }
 function showRoom(pin){
  inviteURL=new URL('/rift/?room='+pin,location.origin).href
@@ -56,12 +58,21 @@ function showRoom(pin){
  $('roomCode').textContent=pin
  $('copyRoom').textContent='نسخ الرابط'
  $('invitation').hidden=false
- statusText('بانتظار صديقك · كمبيوتر '+cpuCount)
+
 }
 
 // Incoming sound has its own gain, independent of the game soundtrack.
 let localMic=null,micSource=null,voiceEpoch=0,requesting=false,worklet=null,loaded=null
-let playback=null,nextAudio=0,speakingUntil=0
+let playback=null,speakingUntil=0
+const streams=new Map()
+function placeMic(target){
+ const dock=$(target)
+ dock.append($('talk'))
+ if(target==='audioDock')$('hud').append($('voiceState'))
+ else dock.append($('voiceState'))
+ $('talk').hidden=!roomReady
+ micLabel()
+}
 function micLabel(){
  $('talk').setAttribute('aria-pressed',String(!!localMic))
  $('talk').textContent=requesting?'إلغاء':localMic?'كتم المايك':'فتح المايك'
@@ -75,23 +86,26 @@ function muteMic(){
  $('voiceState').textContent=''
 }
 function stopVoice(){
- muteMic();playback?.disconnect();playback=null;nextAudio=speakingUntil=0
+ muteMic();playback?.disconnect();playback=null;streams.clear();speakingUntil=0
 }
 function listen(data){
- if(!online||result||document.hidden||!ac||data.byteLength!==1920)return
- if(ac.state!=='running'){$('voiceState').textContent='المس الشاشة لسماع صديقك';return}
+ if(!roomReady||document.hidden||!ac||data.byteLength!==1922)return
+ const speaker=new Uint8Array(data)[0]
+ let nextAudio=streams.get(speaker)||0
+ if(ac.state!=='running'){$('voiceState').textContent='المس الشاشة لسماع المجموعة';return}
  if(!playback){playback=ac.createGain();playback.connect(ac.destination)}
+ playback.gain.value=1/Math.sqrt(Math.max(1,seats.length-1))
  const time=ac.currentTime
  if(nextAudio>time+.24)return
  if(nextAudio<time+.005)nextAudio=time+.075
- const input=new Int16Array(data),buffer=ac.createBuffer(1,input.length,24000),out=buffer.getChannelData(0)
+ const input=new Int16Array(data,2),buffer=ac.createBuffer(1,input.length,24000),out=buffer.getChannelData(0)
  for(let i=0;i<input.length;i++)out[i]=input[i]/32768
  const src=ac.createBufferSource()
  src.buffer=buffer;src.connect(playback);src.start(nextAudio)
- nextAudio+=buffer.duration;speakingUntil=time+.45
+ streams.set(speaker,nextAudio+buffer.duration);speakingUntil=time+.45
 }
 async function toggleVoice(){
- if(!online||result)return
+ if(!roomReady)return
  if(localMic||requesting){muteMic();return}
  audio()
  if(!navigator.mediaDevices?.getUserMedia||!ac?.audioWorklet){$('voiceState').textContent='جرّب متصفحًا يدعم المايك';return}

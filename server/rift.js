@@ -1,32 +1,76 @@
-// One in-memory relay per invitation. Never persist voice or game frames.
+// Keep 4.0 duels separate from the group protocol during upgrades.
+import * as duel from './duel.js'
+const live=ctx=>ctx.getWebSockets().filter(s=>s.readyState===1)
+const send=(s,event)=>{if(s.readyState===1)s.send(JSON.stringify(event))}
+const meta=s=>s.deserializeAttachment()
+function roster(players){
+ return players.map(meta).sort((a,b)=>a.id-b.id).map(({id,skin})=>({id,skin}))
+}
+function announce(players,bots){
+ const seats=roster(players)
+ for(const s of players)send(s,{t:'roster',seats,bots,you:meta(s).id})
+}
 export function openSeat(ctx,req){
- const host=new URL(req.url).searchParams.get('role')==='host'
- const players=ctx.getWebSockets()
- if(host?players.length!==0:players.length!==1||!ctx.getWebSockets('host').length)
-  return new Response('Room unavailable',{status:409})
- const [client,socket]=Object.values(new WebSocketPair())
- ctx.acceptWebSocket(socket,[host?'host':'guest'])
- socket.serializeAttachment({time:Date.now(),count:0})
- if(!host)for(const s of [players[0],socket])s.send('{"t":"paired"}')
+ const params=new URL(req.url).searchParams,host=params.get('role')==='host'
+ const players=live(ctx),owner=players.find(s=>ctx.getTags(s).includes('host'))
+ const unavailable=()=>new Response('Room unavailable',{status:409})
+ if(params.get('v')!=='5')return players.some(s=>meta(s)?.group)?unavailable():duel.openSeat(ctx,req)
+ const room=owner&&meta(owner)
+ if(host?players.length:!room?.group||room.playing||players.length>=6-room.bots)return unavailable()
+ const bots=host?Number(params.get('bots')):room.bots
+ if(!Number.isInteger(bots)||bots<0||bots>4)return unavailable()
+ const id=[1,2,3,4,5,6].find(n=>!players.some(s=>meta(s).id===n))
+ const [client,s]=Object.values(new WebSocketPair())
+ ctx.acceptWebSocket(s,[host?'host':'guest'])
+ const skin=Number(params.get('skin'))
+ s.serializeAttachment({id,group:true,bots,playing:false,skin:Number.isInteger(skin)&&skin>=0&&skin<100?skin:0,time:Date.now(),count:0})
+ announce([...players,s],bots)
  return new Response(null,{status:101,webSocket:client})
 }
-export function relay(ctx,socket,payload){
- const host=ctx.getTags(socket).includes('host')
- const target=ctx.getWebSockets(host?'guest':'host')[0]
- if(!target||target.readyState!==1)return
- const rate=socket.deserializeAttachment(),now=Date.now()
- if(now-rate.time>1000){rate.time=now;rate.count=0}
- if(++rate.count>150)return
- socket.serializeAttachment(rate)
- if(typeof payload==='string'){
-  if(payload.length>(host?245760:512))return
-  let event
-  try{event=JSON.parse(payload)}catch{return}
-  if(!(host?['ping','setup','begin','state']:['ping','hello','ready','turn','quit']).includes(event?.t))return
- }else if(payload.byteLength!==1920)return
- target.send(payload)
+export function relay(ctx,s,data){
+ const info=meta(s)
+ if(!info?.group)return duel.relay(ctx,s,data)
+ const now=Date.now()
+ if(now-info.time>=1000){info.time=now;info.count=0}
+ if(++info.count>125)return
+ s.serializeAttachment(info)
+ const players=live(ctx),owner=players.find(p=>meta(p).id===1)
+ if(!owner||!players.includes(s))return
+ if(typeof data!=='string'){
+  if(data.byteLength!==1920)return
+  // Tag each stream at the relay, never trust client-supplied speaker IDs.
+  const frame=new Uint8Array(1922)
+  frame[0]=info.id;frame.set(new Uint8Array(data),2)
+  for(const p of players)if(p!==s)p.send(frame.buffer)
+  return
+ }
+ if(data.length>(s===owner?245760:512))return
+ let e
+ try{e=JSON.parse(data)}catch{return}
+ if(e?.t==='ping')return send(s,{t:'pong'})
+ if(s!==owner){
+  if(e?.t==='turn'&&Number.isFinite(e.angle)&&meta(owner).playing)send(owner,{t:'turn',id:info.id,angle:e.angle})
+  return
+ }
+ if(e?.t==='begin'&&!info.playing){
+  if(players.length<2)return announce(players,info.bots)
+  info.playing=true;s.serializeAttachment(info)
+  const start={t:'begin',seats:roster(players),bots:info.bots,paint:e.paint}
+  for(const p of players)send(p,start)
+ }else if(e?.t==='state'&&info.playing){
+  for(const p of players)if(p!==owner)p.send(data)
+  if(e.end){info.playing=false;s.serializeAttachment(info);announce(players,info.bots)}
+ }
 }
-export function release(ctx,socket){
- for(const player of ctx.getWebSockets())if(player.readyState===1)player.close(1000,'Room closed')
- if(socket.readyState!==3)socket.close(1000,'Room closed')
+export function release(ctx,s){
+ const info=meta(s)
+ if(!info?.group)return duel.release(ctx,s)
+ const others=live(ctx).filter(p=>p!==s)
+ if(info.id===1){
+  for(const p of others)p.close(1000,'Host left')
+ }else{
+  const host=others.find(p=>meta(p).id===1)
+  if(host)announce(others,meta(host).bots)
+ }
+ if(s.readyState!==3)s.close(1000,'Left room')
 }

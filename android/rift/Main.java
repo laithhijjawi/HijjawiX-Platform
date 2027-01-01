@@ -67,7 +67,7 @@ public final class Main extends Activity {
                 if("https".equals(u.getScheme()) && "hijjawix.com".equals(u.getEncodedAuthority())){
                     String file=u.getPath();
                     if("/rift/".equals(file))file="index.html";
-                    else if(file.matches("/rift/(qr|squad|g1|voice)[.]js"))file=file.substring(6);
+                    else if(file.matches("/rift/(qr|squad|g1|voice|jsqr|scan)[.]js"))file=file.substring(6);
                     else file=null;
                     if(file!=null)try{
                         return new WebResourceResponse(file.endsWith(".js")?"application/javascript":"text/html",
@@ -81,11 +81,15 @@ public final class Main extends Activity {
             @Override public void onPermissionRequest(PermissionRequest req){
                 String[] resources=req.getResources();
                 if(!visible || pending!=null || !SITE.equals(req.getOrigin().toString().replaceFirst("/$",""))
-                  || resources.length!=1 || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0])){
+                  || resources.length!=1){
                     req.deny();return;
                 }
-                if(checkSelfPermission(MIC)==PackageManager.PERMISSION_GRANTED)req.grant(resources);
-                else {pending=req;requestPermissions(new String[]{MIC},40);}
+                String permission;
+                if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resources[0]))permission=android.Manifest.permission.CAMERA;
+                else if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]))permission=MIC;
+                else {req.deny();return;}
+                if(checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED)req.grant(resources);
+                else {pending=req;requestPermissions(new String[]{permission},40);}
             }
             @Override public void onPermissionRequestCanceled(PermissionRequest req){
                 if(req==pending)pending=null;
@@ -98,7 +102,7 @@ public final class Main extends Activity {
         if(id==40 && pending!=null){
             PermissionRequest req=pending;pending=null;
             if(visible && results.length==1 && results[0]==PackageManager.PERMISSION_GRANTED)
-                req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                req.grant(req.getResources());
             else req.deny();
         }
     }
@@ -106,7 +110,7 @@ public final class Main extends Activity {
     @Override protected void onStop(){
         visible=false;
         if(pending!=null){pending.deny();pending=null;}
-        web.evaluateJavascript("if(typeof stopVoice==='function')stopVoice()",null);
+        web.evaluateJavascript("if(typeof stopVoice==='function')stopVoice();if(typeof stopScan==='function')stopScan()",null);
         web.onPause();super.onStop();
     }
     @Override protected void onDestroy(){

@@ -1,10 +1,13 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.hijjawix.rift" android:versionCode="40" android:versionName="4.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.hijjawix.rift" android:versionCode="41" android:versionName="4.1">
+ <uses-permission android:name="android.permission.CAMERA"/>
+ <uses-feature android:name="android.hardware.camera" android:required="false"/>
+ <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
  <uses-feature android:name="android.hardware.microphone" android:required="false"/>
- <application android:label="RIFT 4.0" android:icon="@drawable/icon" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+ <application android:label="RIFT 4.1" android:icon="@drawable/icon" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
   <activity android:name=".Main" android:screenOrientation="portrait" android:launchMode="singleTask" android:exported="true" android:configChanges="keyboardHidden|orientation|screenSize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
    <intent-filter android:autoVerify="true">

@@ -17,7 +17,7 @@ export class Hub {
     if(path==='/hx/catalog'){
       const current=await this.db.get('catalog')||{items:defaults,version:0};
       if(req.method==='GET'){
-        const items=current.items.map(a=>a.id==='rift'&&a.apk==='/downloads/RIFT-3.0.apk'
+        const items=current.items.map(a=>a.id==='rift'&&['/downloads/RIFT-3.0.apk','/downloads/RIFT-4.0.apk'].includes(a.apk)
           ? {...a,...defaults.find(d=>d.id==='rift')} : a);
         return json({...current,items});
       }
@@ -81,7 +81,7 @@ export default {
     const allowed=p.startsWith('/rift/')?"wss://"+url.host:'https://ev-api.hijjawix.com';
     res.headers.set('Content-Security-Policy',csp.replace("connect-src 'self';","connect-src 'self' "+allowed+";"));
   }
-  if(p.startsWith('/rift/'))res.headers.set('Permissions-Policy','camera=(), microphone=(self), geolocation=(), payment=()');
+  if(p.startsWith('/rift/'))res.headers.set('Permissions-Policy','camera=(self), microphone=(self), geolocation=(), payment=()');
   if(p.startsWith('/tesla-sound/'))res.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=(self), payment=()');
   if(p.startsWith('/downloads/')&&res.status===200){
     res.headers.set('Content-Disposition','attachment');

@@ -36,10 +36,11 @@ $('buy').onclick=()=>{if(!owned.includes(preview)){if(money<cost[preview])return
 function home(){disconnect();mode='menu';stick=null;for(let id of ['shop','lobby','panel','hud'])$(id).hidden=true;$('menu').hidden=false;settings();updateHome();draw()}
 $('shopBack').onclick=$('home').onclick=$('leave').onclick=home
 function start(){
+pendingAngle=null;placeMic('audioDock')
 $('talk').hidden=!online;micLabel();beat=lastCount=nextBeat=0;alertTime=-5;loops=0;audio();tone(530);mode=online?'count':'ready';count=3;elapsed=0;result=null;peak=0;land.fill(0);track.fill(0);particles=[];stick=null
-let slots=online?slotsFor(cpuCount):[[72,72],[33,34],[107,34],[114,99],[69,120],[27,92]]
-actors=slots.map(([x,y],i)=>{let angle=online?i*Math.PI:-Math.PI/2;let a={x,y,id:i+1,color:palette[(i+(online?hostPaint:choice))%6],path:[],plan:[],angle,goal:angle,kills:0,cool:0,wait:0,dead:false,skin:online?(i>1?i%5:i?guestSkin:hostSkin):(i?i%5:skin)};base(a,x,y);return a})
-me=actors[guest?1:0];$('menu').hidden=$('panel').hidden=$('lobby').hidden=true;$('hud').hidden=false;$('pause').textContent=online?'×':'Ⅱ';msg(online?'3':'اسحب بأي اتجاه للانطلاق',.45);score();hud();lastSent=-1
+let slots=online?slotsFor(roundSeats.length+cpuCount-2):[[72,72],[33,34],[107,34],[114,99],[69,120],[27,92]]
+actors=slots.map(([x,y],i)=>{let angle=online?i*Math.PI:-Math.PI/2;let a={x,y,id:i+1,color:palette[(i+(online?hostPaint:choice))%6],path:[],plan:[],angle,goal:angle,kills:0,cool:0,wait:0,dead:false,skin:online?(roundSeats[i]?.skin??i%5):(i?i%5:skin)};base(a,x,y);return a})
+me=actors[online?roundSeats.findIndex(p=>p.id===mySeat):0];$('menu').hidden=$('panel').hidden=$('lobby').hidden=true;$('hud').hidden=false;$('pause').textContent=online?'×':'Ⅱ';msg(online?'3':'اسحب بأي اتجاه للانطلاق',.45);score();hud();lastSent=-1
 }
 $('play').onclick=()=>start()
 function score(){
@@ -51,18 +52,18 @@ let a=actors[id-1];a.size+=j-i;m.fillStyle=a.color;m.fillRect(i%N,i/N|0,j-i,1);r
 outlines();order=actors.filter(a=>!a.dead).sort((a,b)=>b.size-a.size);peak=Math.max(peak,me.size)
 }
 const pct=a=>(100*a.size/L).toFixed(1)+'%'
-function label(a){return a===me?'أنت':online&&a.id<=2?'صديقك':names[a.id]}
+function label(a){return a===me?'أنت':online&&!computer(a)?labelForResult(a):names[a.id]}
 function hud(){
 if(me.dead&&online){
- const other=actors[guest?0:1]
+ const other=order.find(a=>!computer(a))||order[0]||me
  me.x=other.x;me.y=other.y
 }
 let danger=me.path.length&&actors.some(a=>a!==me&&!a.dead&&me.path.some(k=>(a.x-k%N-.5)**2+(a.y-(k/N|0)-.5)**2<65))
 if(danger&&elapsed-alertTime>3){tone(230);alertTime=elapsed}
-$('hint').textContent=me.dead?'خرجت · تتابع صديقك':danger?'⚠ خصم قريب من خطّك':me.side!=null?'اسحب للداخل':me.path.length?'مسار مكشوف':'داخل أرضك'
+$('hint').textContent=me.dead?'تتابع الجولة · باقٍ في الغرفة':danger?'⚠ خصم قريب من خطّك':me.side!=null?'اسحب للداخل':me.path.length?'مسار مكشوف':'داخل أرضك'
 $('hint').style.color=danger?'#ff8792':me.path.length?'#ffe0a0':me.color
 
-$('clock').textContent=online?(cpuCount?'باقي '+order.length:'1 × 1'):'✦ '+me.kills;$('stats').innerHTML='<b>'+pct(me)+'</b>　#'+(order.indexOf(me)+1)
+$('clock').textContent=online?(actors.length>2?'باقي '+order.length:'1 × 1'):'✦ '+me.kills;$('stats').innerHTML='<b>'+pct(me)+'</b>　'+(me.dead?'متابع':'#'+(order.indexOf(me)+1))
 $('rank').innerHTML=order.slice(0,online?6:3).map((a,i)=>'<div style="color:'+a.color+'">'+(i+1)+'　<bdi>'+label(a)+'</bdi>　'+pct(a)+'</div>').join('')
 }
 function crash(a,killer){
@@ -79,7 +80,7 @@ score();hud()
 const bonus=inherited?'　+'+(100*inherited/L).toFixed(2)+'%':''
 if(online){
  if(order.length===1)finish(order[0].id,'آخر مركبة في الساحة · '+labelForResult(order[0]))
- else if(actors[0].dead&&actors[1].dead)finish(0,'خرج اللاعبان · فاز الكمبيوتر')
+ else if(!order.some(a=>!computer(a)))finish(0,'فاز الكمبيوتر')
  else if(winner===me)tone(960)
  else if(a===me)tone(140,.35)
  return
@@ -89,11 +90,11 @@ if(winner===me&&me.size===L){finish(me.id,'اكتملت الخريطة');return}
 if(winner===me){tone(960);msg('أقصيت '+names[a.id]+bonus,1.7)}
 else if(order.length===1)msg('بقيت وحدك، أكمل السيطرة على الخريطة',3)
 }
-function labelForResult(a){return a.id>2?names[a.id]:'اللاعب '+a.id}
+function labelForResult(a){return computer(a)?names[a.id]:'لاعب '+roundSeats[a.id-1].id}
 function finish(id,reason){
 if(result)return;result={id,reason};mode='end';stick=null
-if(online&&!guest)sync(true);stopVoice()
-if(online){clearInterval(watch);link?.close()}
+if(online&&!guest)sync(true)
+if(online){placeMic('panel');$('home').textContent=guest?'مغادرة الغرفة':'إغلاق الغرفة'}
 let win=id===me.id,gain=Math.max(0,Math.floor((peak-129)/55))+me.kills*20+(win?40:0)
 record.games++;record.wins+=+win;record.kills+=me.kills
 try{localStorage.riftLog=JSON.stringify(record)}catch{}
@@ -101,13 +102,16 @@ money+=gain;bank();best=Math.max(best,+(100*peak/L).toFixed(1));save();settings(
 $('panel').hidden=false;$('hud').hidden=true;$('title').textContent=win?'فزت بالمواجهة!':'انتهت الجولة'
 $('summary').textContent=reason
 $('results').innerHTML=tiles([[(100*peak/L).toFixed(1)+'%','أفضل مساحة'],[me.kills,'إقصاءات'],['+'+gain+' ◆','مكافأة']])
-$('again').textContent=online?'غرف الأصدقاء':'جولة جديدة'
+$('again').textContent=online?(guest?'العودة للغرفة · بانتظار المضيف':'جولة جديدة بنفس الغرفة'):'جولة جديدة'
 }
 let prior
 window.hold=()=>{if(online||!['ready','run'].includes(mode))return;$('results').innerHTML=tiles([[pct(me),'المساحة'],[me.kills,'إقصاءات'],[loops,'توسّعات']]);prior=mode;mode='paused';stick=null;$('panel').hidden=false;$('hud').hidden=true;$('title').textContent='اللعبة متوقفة';$('summary').textContent='سيطر على الخريطة كاملة للفوز';$('again').textContent='متابعة'}
-$('pause').onclick=()=>{if(online){if(!guest)finish(2,'انسحب المضيف');else{send({t:'quit'});finish(1,'انسحبت من المواجهة')}}else hold()}
+$('pause').onclick=()=>{
+ if(!online)return hold()
+ if(confirm(guest?'مغادرة الغرفة؟':'إغلاق الغرفة لكل اللاعبين؟'))home()
+}
 document.onvisibilitychange=()=>{if(document.hidden)hold()}
-$('again').onclick=()=>{if(online){home();lobby()}else if(mode==='end')start();else{$('panel').hidden=true;$('hud').hidden=false;mode=prior}}
+$('again').onclick=()=>{if(online){if(guest||seats.length<2)waiting();else launch()}else if(mode==='end')start();else{$('panel').hidden=true;$('hud').hidden=false;mode=prior}}
 function steer(x,y){
 if(!['ready','run','count'].includes(mode)||me.dead)return
 let angle=Math.atan2(y/.79,x);direct(me,angle)
@@ -423,68 +427,94 @@ c.onpointermove=e=>{if(!stick||stick.id!==e.pointerId)return;let x=e.clientX-sti
 c.onpointerup=c.onpointercancel=e=>{if(stick?.id===e.pointerId)stick=null}
 onkeydown=e=>{let k=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.key);if(k>=0)steer(Math.cos(k*Math.PI/2),Math.sin(k*Math.PI/2));if(e.key==='Escape')hold()}
 
-let lastTurn=0,pendingAngle=null,link,hostPaint,hostSkin,guestSkin,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
+let lastTurn=0,pendingAngle=null,link,hostPaint,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
+let seats=[],roundSeats=[],mySeat=0,roomPin=''
 function disconnect(){
-pendingAngle=null;stopVoice();inviteURL=""
-let old=link;link=null;clearInterval(watch);online=guest=roomReady=false;old?.close()
+ stopScan();pendingAngle=null;stopVoice();inviteURL=''
+ const old=link;link=null;clearInterval(watch);online=guest=roomReady=false;old?.close()
+ seats=[];roundSeats=[];mySeat=0;roomPin=''
+ $('team').hidden=true;$('home').textContent='القائمة الرئيسية'
+ $('leave').textContent='رجوع';placeMic('audioDock')
 }
 function statusText(s){$('status').textContent=s}
 function lobby(){
-disconnect();$('setup').hidden=false;$('invitation').hidden=true
-$('bots').children[cpuCount].click();mode='lobby';$('menu').hidden=$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false;$('roomCode').textContent='';$('launch').hidden=true
-$('host').disabled=$('join').disabled=false;$('pin').value='';statusText('أبقِ اللعبة مفتوحة أثناء التحدّي.')
+ disconnect();$('setup').hidden=false;$('invitation').hidden=true
+ $('bots').children[cpuCount].click();mode='lobby';$('menu').hidden=$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false;$('roomCode').textContent='';$('launch').hidden=true
+ $('host').disabled=$('join').disabled=false;$('pin').value='';statusText('أبقِ اللعبة مفتوحة أثناء التحدّي.')
+}
+function waiting(){
+ mode='lobby';online=false;$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false
+ $('leave').textContent=guest?'مغادرة الغرفة':'إغلاق الغرفة'
+ if(!guest&&!inviteURL)showRoom(roomPin)
+ $('team').hidden=false
+ $('team').replaceChildren()
+ for(let i=1;i<=6;i++){
+  const cell=document.createElement('span'),taken=seats.some(p=>p.id===i),bot=i>6-cpuCount
+  cell.className=bot?'cpu':i===mySeat?'mine':taken?'seat':''
+  cell.textContent=bot?'CPU':taken?i:'·'
+  $('team').append(cell)
+ }
+ statusText('أنت لاعب '+mySeat+' · متصلون '+seats.length+' من '+(6-cpuCount)+' · كمبيوتر '+cpuCount+
+  (guest?' · بانتظار المضيف':seats.length<2?' · بانتظار صديق':''))
+ $('launch').hidden=guest||seats.length<2
+ placeMic('lobbyMic')
 }
 $('friends').onclick=lobby
 function fail(s){
-if(mode==='end')return
-lobby();statusText(s||'انقطع الاتصال. أنشئ غرفة جديدة أو جرّب شبكة أخرى.')
+ lobby();statusText(s||'أُغلقت الغرفة أو انقطع الاتصال.')
 }
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')}
 function send(data){if(link?.readyState===1)link.send(JSON.stringify(data))}
 function connect(join){
-let pin=join?$('pin').value.trim().toUpperCase():code()
-if(!/^[A-Z2-9]{8}$/.test(pin))return statusText('أدخل الرمز المكوّن من ٨ خانات')
-audio();$('setup').hidden=true;guest=join;hostPaint=choice;hostSkin=guestSkin=skin
-$('host').disabled=$('join').disabled=true;statusText('جارٍ الاتصال…')
-const protocol=location.protocol==='https:'?'wss:':'ws:'
-let conn
-try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?role='+(join?'guest':'host'))}
-catch{return fail('الاتصال غير متاح')}
-conn.binaryType='arraybuffer'
-stamp=Date.now()
-watch=setInterval(()=>{
- if(conn!==link||mode==='end')return
- if(roomReady)send({t:'ping'})
- if(Date.now()-stamp>(roomReady?15000:join?25000:180000))fail('انتهت مهلة الغرفة. أنشئ غرفة أخرى.')
-},2000)
-conn.onopen=()=>{if(link===conn&&!join)showRoom(pin)}
-conn.onclose=()=>{if(conn===link)fail(join&&!roomReady?'الغرفة غير متاحة أو مكتملة':null)}
-conn.onmessage=({data})=>{
- if(link!==conn||mode==='end')return
+ if(link)return
+ let pin=join?$('pin').value.trim().toUpperCase():code()
+ if(!/^[A-Z2-9]{8}$/.test(pin))return statusText('أدخل الرمز المكوّن من ٨ خانات')
+ audio();$('setup').hidden=true;guest=join;hostPaint=choice;roomPin=pin
+ $('host').disabled=$('join').disabled=true;statusText('جارٍ الاتصال…')
+ const protocol=location.protocol==='https:'?'wss:':'ws:'
+ let conn
+ try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?v=5&role='+(join?'guest':'host')+'&bots='+cpuCount+'&skin='+skin)}
+ catch{return fail('الاتصال غير متاح')}
+ conn.binaryType='arraybuffer'
+ stamp=Date.now()
+ watch=setInterval(()=>{
+  if(conn!==link)return
+  if(roomReady)send({t:'ping'})
+  if(Date.now()-stamp>45000&&!document.hidden)fail('انقطع الاتصال بالغرفة.')
+ },5000)
+ conn.onclose=()=>{if(conn===link)fail(join&&!roomReady?'الغرفة مكتملة أو الجولة جارية أو الإصدار قديم. جرّب بعد انتهاء الجولة.':null)}
+ conn.onmessage=({data})=>{
+ if(link!==conn)return
+ stamp=Date.now()
  if(typeof data!=='string'){listen(data);return}
  let v
  try{v=JSON.parse(data)}catch{return}
  if(!v)return
- if(v.t==='paired'){
-  roomReady=true;stamp=Date.now()
-  if(guest){send({t:'hello',skin});statusText('تم الاتصال، بانتظار بدء المواجهة')}
+ if(v.t==='roster'){
+  if(seats.length<v.seats.length)tone(740)
+  seats=v.seats;cpuCount=v.bots;mySeat=v.you;roomReady=true
+  if(mode==='lobby')waiting()
+  else if(mode==='end'&&!guest)$('again').textContent=seats.length<2?'العودة للغرفة ودعوة صديق':'جولة جديدة بنفس الغرفة'
+  else if(online&&!guest&&!result){
+   roundSeats.forEach((p,i)=>{if(!seats.some(s=>s.id===p.id))crash(actors[i],null)})
+  }
   return
  }
-stamp=Date.now()
-if(!guest){
-if(v.t==='hello'&&mode==='lobby'){guestSkin=skins[v.skin]&&Number.isInteger(v.skin)?v.skin:0;$('launch').hidden=false;$('invitation').hidden=true;send({t:'setup',bots:cpuCount});statusText('صديقك جاهز · كمبيوتر '+cpuCount);tone(740)}
-
-if(online&&!actors[1].dead&&v.t==='turn'&&Number.isFinite(v.angle))direct(actors[1],v.angle)
-if(online&&v.t==='quit')finish(1,'انسحب صديقك')
-return
-}
-if(v.t==='setup'&&mode==='lobby'&&validCount(v.bots)){
- statusText('كمبيوتر '+v.bots+' · بانتظار بدء المواجهة');tone(740)
-}
-if(v.t==='begin'&&mode==='lobby'&&validCount(v.bots)){cpuCount=v.bots;hostPaint=Number.isInteger(v.paint)&&palette[v.paint]?v.paint:0;hostSkin=Number.isInteger(v.skin)&&skins[v.skin]?v.skin:0;guestSkin=skin;online=true;start();send({t:'ready'})}
+ if(v.t==='begin'){
+  roundSeats=v.seats.map(p=>({id:p.id,skin:skins[p.skin]?p.skin:0}))
+  cpuCount=v.bots;hostPaint=Number.isInteger(v.paint)&&palette[v.paint]?v.paint:0
+  online=true;start();if(!guest)sync(true)
+  return
+ }
+ if(!guest){
+  const actor=actors?.[roundSeats.findIndex(p=>p.id===v.id)]
+  if(v.t==='turn'&&online&&!result&&actor&&!actor.dead&&Number.isFinite(v.angle))direct(actor,v.angle)
+  return
+ }
+ if(result)return
 if(v.t==='state'&&online&&Array.isArray(v.a)&&v.a.length===actors.length){
 if(!v.a.every(b=>Array.isArray(b)&&b.length===6&&typeof b[5]==='boolean'&&b.slice(0,4).every(Number.isFinite)&&Array.isArray(b[4])&&b[4].length<=L&&b[4].every(i=>Number.isInteger(i)&&i>=0&&i<L)))return
-me.side=Number.isInteger(v.edge)&&v.edge>=0&&v.edge<4?v.edge:null;me.spin=1;elapsed=v.time;count=v.count;mode=count>0?'count':'run'
+const edge=v.edges?.[me.id-1];me.side=Number.isInteger(edge)&&edge>=0&&edge<4?edge:null;me.spin=1;elapsed=v.time;count=v.count;mode=count>0?'count':'run'
 const oldKills=me.kills,wasDead=me.dead,oldSize=me.size
 v.a.forEach(([x,y,angle,kills,path,dead],i)=>{
  const a=actors[i]
@@ -505,12 +535,16 @@ hud();if(v.end)finish(v.end.id,String(v.end.reason).slice(0,40))
 }
 }
 $('host').onclick=()=>connect(false);$('join').onclick=()=>connect(true)
-$('launch').onclick=()=>{if(link?.readyState!==1)return fail();online=true;send({t:'begin',bots:cpuCount,paint:hostPaint,skin:hostSkin});start();sync(true)}
+function launch(){
+ if(link?.readyState!==1)return fail()
+ if(!guest&&seats.length>=2){audio();send({t:'begin',paint:hostPaint})}
+}
+$('launch').onclick=launch
 function sync(force=false){
 if(!online||guest||link?.readyState!==1)return
 if(!force&&(performance.now()-lastSync<42||link.bufferedAmount>50000))return
 lastSync=performance.now()
-send({t:'state',count,time:elapsed,a:actors.map(a=>[a.x,a.y,a.angle,a.kills,a.path,a.dead]),edge:actors[1].side??null,rows:force||lastSent!==revision?rows:null,end:result})
+send({t:'state',count,time:elapsed,a:actors.map(a=>[a.x,a.y,a.angle,a.kills,a.path,a.dead]),edges:actors.map(a=>a.side??null),rows:force||lastSent!==revision?rows:null,end:result})
 lastSent=revision
 }
 function frame(t){
