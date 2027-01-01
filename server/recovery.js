@@ -76,9 +76,9 @@ export class RecoveryRoom{
    if(!p)return 0
   }else{
    if(e.role!=='host'&&(e.role!=='guest'||!this.host||this.match))return 0
-   const id=[1,2,3,4,5,6].find(i=>i<=6-room.bots&&!room.players.some(p=>p.id===i))
+   const id=[1,2,3,4,5,6].find(i=>room.players.length<6-room.bots&&!room.players.some(p=>p.id===i))
    if(!id)return 0
-   p={id,key:crypto.randomUUID(),name:unique(e.name,id,room.players),skin:valid(e.skin,99)?e.skin:0,wins:0}
+   p={id,member:crypto.randomUUID(),key:crypto.randomUUID(),name:unique(e.name,id,room.players),skin:valid(e.skin,99)?e.skin:0,wins:0}
    room.players.push(p)
   }
   const old=this.links.get(p.id)
@@ -115,7 +115,7 @@ export class RecoveryRoom{
   this.persist();this.announce()
  }
  seats(){
-  return this.room.players.map(({id,name,skin,wins})=>({id,name,skin,wins,away:!this.links.has(id)})).sort((a,b)=>a.id-b.id)
+  return this.room.players.map(({id,name,skin,wins,member})=>({id,name,skin,wins,member,away:!this.links.has(id)})).sort((a,b)=>a.id-b.id)
  }
  announce(){
   const {bots,level,rounds,cpuWins}=this.room,seats=this.seats()
@@ -139,6 +139,28 @@ export class RecoveryRoom{
    return
   }
   const room=this.room
+  if(e?.t==='configure'){
+   if(this.match||!valid(e.bots,4)||!valid(e.level,3)||e.bots+room.players.length>6){
+    send(owner,{t:'settings',ok:false});return
+   }
+   room.bots=e.bots;room.level=e.level
+   this.persist();this.announce();send(owner,{t:'settings',ok:true});return
+  }
+  if(e?.t==='kick'||e?.t==='transfer'){
+   const target=room.players.find(p=>p.id===e.target&&p.member===e.member)
+   if(!target||target.id===id)return
+   const peer=this.links.get(target.id)
+   if(e.t==='transfer'){
+    if(!peer||this.match&&!this.match.seats.some(p=>p.id===target.id))return
+    this.host=target.id
+   }else{
+    this.links.delete(target.id)
+    room.players=room.players.filter(p=>p!==target)
+    if(peer){send(peer,{t:'kicked'});peer.close(4004,'Removed')}
+    this.persist()
+   }
+   this.announce();return
+  }
   if(e?.t==='begin'&&!this.match&&this.links.size>=2){
    this.frame=null
    this.match={t:'begin',seats:this.seats().filter(p=>!p.away),bots:room.bots,paint:valid(e.paint,5)?e.paint:0}

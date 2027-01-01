@@ -102,3 +102,22 @@ test('Room wins use the starting lineup, reject duplicate ends and never pass to
  assert.equal(owner.last.cpuWins,1)
  assert.equal(owner.last.rounds,3)
 })
+test('Timed pickups cancel opposites and only a direct contact triggers a live bomb',()=>{
+ const js=readFileSync('public/rift/g1.js','utf8')
+ const a={id:1,x:50,y:50,fx:Array(6).fill(0)},b={id:2,x:51,y:50,fx:Array(6).fill(0)}
+ const hits=[]
+ const scope=vm.createContext({elapsed:1,actors:[a,b],me:a,tone(){},result:null,crash:(actor,killer)=>hits.push([actor.id,killer])})
+ vm.runInContext(js.slice(js.indexOf('const items=['),js.indexOf('function paintItems('))+';nextWave=100;this.queue=pickups',scope)
+ for(const i of [0,1,2])scope.take(a,{i})
+ assert.deepEqual(a.fx,[13,11,6,0,0,0])
+ for(const i of [4,5])scope.take(a,{i})
+ assert.deepEqual(a.fx,[13,0,0,0,6,8])
+ scope.queue.push({i:3,x:50,y:50,until:1},{i:3,x:60,y:50,until:21})
+ scope.itemStep()
+ assert.equal(scope.queue.length,1)
+ assert.equal(hits.length,0)
+ a.x=60;b.x=61
+ scope.itemStep()
+ assert.deepEqual(hits,[[1,null]])
+ assert.equal(scope.queue.length,0)
+})

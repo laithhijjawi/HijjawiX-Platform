@@ -14,6 +14,6 @@ java -jar "$S/ecj.jar" -8 -warn:none -bootclasspath "$J" -d build/classes androi
 java -cp "$B/lib/d8.jar" com.android.tools.r8.D8 --min-api 24 --lib "$J" --output build build/classes/com/hijjawix/rift/*.class
 zip -qj build/base.apk build/classes.dex
 $B/zipalign -f 4 build/base.apk build/aligned.apk
-out=public/downloads/RIFT-4.4.apk
+out=public/downloads/RIFT-4.5.apk
 java -jar "$B/lib/apksigner.jar" sign --ks private/rift.p12 --ks-pass file:private/pass --out "$out" build/aligned.apk
 java -jar "$B/lib/apksigner.jar" verify --verbose --print-certs "$out"

@@ -28,7 +28,7 @@ export class Hub {
     if(path==='/hx/catalog'){
       const current=await this.db.get('catalog')||{items:defaults,version:0};
       if(req.method==='GET'){
-        const items=current.items.map(a=>a.id==='rift'&&['/downloads/RIFT-3.0.apk','/downloads/RIFT-4.0.apk','/downloads/RIFT-4.1.apk','/downloads/RIFT-4.2.apk','/downloads/RIFT-4.3.apk'].includes(a.apk)
+        const items=current.items.map(a=>a.id==='rift'&&['/downloads/RIFT-3.0.apk','/downloads/RIFT-4.0.apk','/downloads/RIFT-4.1.apk','/downloads/RIFT-4.2.apk','/downloads/RIFT-4.3.apk','/downloads/RIFT-4.4.apk'].includes(a.apk)
           ? {...a,...defaults.find(d=>d.id==='rift')} : a);
         return json({...current,items});
       }
