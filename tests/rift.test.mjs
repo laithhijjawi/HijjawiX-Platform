@@ -74,3 +74,31 @@ test('Elite cuts exposed tracks, retreats under pressure and plans within bounds
  assert.equal(a.tactic,'expand')
  assert.ok(a.plan.every(([x,y])=>x>=1&&y>=1&&x<N&&y<N))
 })
+
+test('Room wins use the starting lineup, reject duplicate ends and never pass to replacements',()=>{
+ const socket=id=>{
+  let info={id,group:true,bots:1,skin:0,time:Date.now(),count:0}
+  return {readyState:1,deserializeAttachment:()=>({...info}),serializeAttachment:v=>{info=v},send(s){this.last=JSON.parse(s)}}
+ }
+ const players=[socket(1),socket(3),socket(5)],ctx={getWebSockets:()=>players}
+ const [owner,guest,winner]=players
+ const write=(p,data)=>relay(ctx,p,JSON.stringify(data))
+ write(owner,{t:'name',value:' ليث '})
+ write(guest,{t:'name',value:'ليث'})
+ write(winner,{t:'name',value:'نور<script>'})
+ assert.deepEqual(owner.last.seats.map(s=>s.name),['ليث','ليث · 2','نورscript'])
+ write(owner,{t:'begin'})
+ players.splice(1,1)
+ const end={t:'state',end:{id:3}}
+ write(owner,end);write(owner,end)
+ assert.equal(owner.last.rounds,1)
+ assert.equal(owner.last.seats[1].wins,1)
+ players.push(socket(3))
+ write(owner,{t:'begin'})
+ write(owner,{t:'state',end:{id:1}})
+ assert.deepEqual(owner.last.seats.map(s=>s.wins),[1,0,1])
+ write(owner,{t:'begin'})
+ write(owner,{t:'state',end:{id:0}})
+ assert.equal(owner.last.cpuWins,1)
+ assert.equal(owner.last.rounds,3)
+})

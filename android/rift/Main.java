@@ -24,6 +24,7 @@ public final class Main extends Activity {
         Uri uri=intent.getData();
         String code=uri!=null && uri.toString().startsWith(GAME+"?") ? room(uri) : null;
         if(code!=null) web.loadUrl(GAME+"?room="+code);
+        else if(uri!=null && (GAME+"?guide=1").equals(uri.toString())) web.loadUrl(GAME+"?guide=1");
         else if(first) web.loadUrl(GAME);
     }
     @Override protected void onNewIntent(Intent intent) {
@@ -66,6 +67,9 @@ public final class Main extends Activity {
                 Uri u=r.getUrl();
                 if("https".equals(u.getScheme()) && "hijjawix.com".equals(u.getEncodedAuthority())){
                     String file=u.getPath();
+                    if("/rift/guide.mp4".equals(file))try{
+                        return new WebResourceResponse("video/mp4",null,getAssets().open("guide.mp4"));
+                    }catch(IOException ignored){}
                     if("/rift/".equals(file))file="index.html";
                     else if(file.matches("/rift/(qr|squad|g1|voice|jsqr|scan)[.]js"))file=file.substring(6);
                     else file=null;

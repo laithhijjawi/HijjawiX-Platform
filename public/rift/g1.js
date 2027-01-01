@@ -52,7 +52,7 @@ let a=actors[id-1];a.size+=j-i;m.fillStyle=a.color;m.fillRect(i%N,i/N|0,j-i,1);r
 outlines();order=actors.filter(a=>!a.dead).sort((a,b)=>b.size-a.size);peak=Math.max(peak,me.size)
 }
 const pct=a=>(100*a.size/L).toFixed(1)+'%'
-function label(a){return a===me?'أنت':online&&!computer(a)?labelForResult(a):names[a.id]}
+function label(a){return online?labelForResult(a):a===me?'أنت':names[a.id]}
 function hud(){
 if(me.dead&&online){
  const other=order.find(a=>!computer(a))||order[0]||me
@@ -64,7 +64,7 @@ $('hint').textContent=me.dead?'تتابع الجولة · باقٍ في الغر
 $('hint').style.color=danger?'#ff8792':me.path.length?'#ffe0a0':me.color
 
 $('clock').textContent=online?(actors.length>2?'باقي '+order.length:'1 × 1'):'✦ '+me.kills;$('stats').innerHTML='<b>'+pct(me)+'</b>　'+(me.dead?'متابع':'#'+(order.indexOf(me)+1))
-$('rank').innerHTML=order.slice(0,online?6:3).map((a,i)=>'<div style="color:'+a.color+'">'+(i+1)+'　<bdi>'+label(a)+'</bdi>　'+pct(a)+'</div>').join('')
+$('rank').innerHTML=order.slice(0,online?6:3).map((a,i)=>'<div style="color:'+a.color+'">'+(i+1)+'　<bdi>'+label(a).replace(/[&<>]/g,'')+'</bdi>　'+pct(a)+'</div>').join('')
 }
 function crash(a,killer){
 if(a.dead||result)return
@@ -90,7 +90,7 @@ if(winner===me&&me.size===L){finish(me.id,'اكتملت الخريطة');return}
 if(winner===me){tone(960);msg('أقصيت '+names[a.id]+bonus,1.7)}
 else if(order.length===1)msg('بقيت وحدك، أكمل السيطرة على الخريطة',3)
 }
-function labelForResult(a){return computer(a)?names[a.id]:'لاعب '+roundSeats[a.id-1].id}
+function labelForResult(a){return computer(a)?names[a.id]:roundSeats[a.id-1].name}
 function finish(id,reason){
 if(result)return;result={id,reason};mode='end';stick=null
 if(online&&!guest)sync(true)
@@ -422,7 +422,14 @@ if(a!==me&&(x<14||x>W-14||y<18||y>H-18)){
 }
 g.beginPath();g.ellipse(x,y+3,2*z,1.2*z,0,0,7);g.fillStyle='#03091975';g.fill()
 ship(g,P,a.x,a.y,a.angle,a.skin,a.color,elapsed)
-if(a!==me){g.fillStyle='#040e23df';g.fillRect(x-28,y-3*z-13,56,18);g.fillStyle='white';g.font='bold 12px Arial';g.textAlign='center';g.fillText(label(a),x,y-3*z)}
+if(a!==me||online){
+ g.save();g.font='bold 13px Arial';g.textAlign='center'
+ const text=label(a),w=Math.min(135,Math.ceil(g.measureText(text).width)+18)
+ const cx=Math.max(w/2+2,Math.min(W-w/2-2,x)),cy=Math.max(18,y-3*z)
+ g.fillStyle='#040e23ed';g.fillRect(cx-w/2,cy-15,w,21)
+ g.fillStyle=a.color;g.fillRect(cx-w/2,cy+5,w,2)
+ g.fillStyle=a===me?a.color:'white';g.fillText(text,cx,cy,w-10);g.restore()
+}
 }
 radar()
 if(stick){let {x,y}=stick;for(let r of [38,15]){g.beginPath();g.arc(x+(r==15?26*Math.cos(me.goal):0),y+(r==15?26*Math.sin(me.goal):0),r,0,7);g.fillStyle=r==15?me.color:'#ffffff26';g.fill()}}
@@ -520,7 +527,27 @@ onkeydown=e=>{let k=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.k
 
 let lastTurn=0,pendingAngle=null,link,hostPaint,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
 let roomLevelIndex, seats=[],roundSeats=[],mySeat=0,roomPin=''
+function standings(rounds,cpuWins){
+ const list=seats.map(p=>({name:p.name,wins:p.wins||0,self:p.id===mySeat}))
+ if(cpuCount)list.push({name:'الكمبيوتر',wins:cpuWins||0})
+ list.sort((a,b)=>b.wins-a.wins)
+ const table=document.createElement('table')
+ table.createCaption().textContent='انتصارات الغرفة · جولات مكتملة '+(rounds||0)
+ const header=table.createTHead().insertRow()
+ for(const title of ['اللاعب','الفوز']){
+  const th=document.createElement('th');th.textContent=title;header.append(th)
+ }
+ const body=table.createTBody()
+ for(const p of list){
+  const row=body.insertRow(),name=document.createElement('bdi')
+  name.textContent=p.name;row.insertCell().append(name)
+  if(p.self){row.className='mine';row.cells[0].append(' · أنت')}
+  row.insertCell().textContent=p.wins
+ }
+ for(const id of ['lobbyScores','endScores']){$(id).replaceChildren(table.cloneNode(true));$(id).hidden=false}
+}
 function disconnect(){
+ $('lobbyScores').hidden=$('endScores').hidden=true
  stopScan();pendingAngle=null;stopVoice();inviteURL=''
  const old=link;link=null;clearInterval(watch);online=guest=roomReady=false;old?.close()
  seats=[];roundSeats=[];mySeat=0;roomPin=''
@@ -573,6 +600,12 @@ function connect(join){
   if(roomReady)send({t:'ping'})
   if(Date.now()-stamp>45000&&!document.hidden)fail('انقطع الاتصال بالغرفة.')
  },5000)
+ conn.onopen=()=>{
+  if(conn!==link)return
+  const value=$('pilot').value.trim()
+  try{localStorage.riftPilot=value}catch{}
+  send({t:'name',value})
+ }
  conn.onclose=()=>{if(conn===link)fail(join&&!roomReady?'الغرفة مكتملة أو الجولة جارية أو الإصدار قديم. جرّب بعد انتهاء الجولة.':null)}
  conn.onmessage=({data})=>{
  if(link!==conn)return
@@ -583,7 +616,8 @@ function connect(join){
  if(!v)return
  if(v.t==='roster'){
   if(seats.length<v.seats.length)tone(740)
-  seats=v.seats;cpuCount=v.bots;roomLevelIndex=v.level;mySeat=v.you;roomReady=true
+  seats=v.seats.map(p=>({...p,name:p.name||'لاعب '+p.id}));cpuCount=v.bots;roomLevelIndex=v.level;mySeat=v.you;roomReady=true
+  standings(v.rounds,v.cpuWins)
   if(mode==='lobby')waiting()
   else if(mode==='end'&&!guest)$('again').textContent=seats.length<2?'العودة للغرفة ودعوة صديق':'جولة جديدة بنفس الغرفة'
   else if(online&&!guest&&!result){
@@ -592,7 +626,7 @@ function connect(join){
   return
  }
  if(v.t==='begin'){
-  roundSeats=v.seats.map(p=>({id:p.id,skin:skins[p.skin]?p.skin:0}))
+  roundSeats=v.seats.map(p=>({id:p.id,name:p.name||'لاعب '+p.id,skin:skins[p.skin]?p.skin:0}))
   cpuCount=v.bots;hostPaint=Number.isInteger(v.paint)&&palette[v.paint]?v.paint:0
   online=true;start();if(!guest)sync(true)
   return
@@ -665,3 +699,26 @@ if(['count','ready','run'].includes(mode))draw()
 requestAnimationFrame(frame)
 }
 initSquad();draw();requestAnimationFrame(frame)
+try{$('pilot').value=localStorage.riftPilot||''}catch{}
+const lesson=$('lesson')
+function guide(){
+ $('menu').hidden=true;$('guide').hidden=false;mode='guide'
+ if(!lesson.src&&!lesson.dataset.loading){
+  lesson.dataset.loading='1'
+  lesson.preload='auto'
+  fetch('./guide.mp4').then(r=>{if(!r.ok)throw Error();return r.blob()})
+   .then(blob=>{lesson.src=URL.createObjectURL(new Blob([blob],{type:'video/mp4'}))})
+   .catch(()=>{lesson.src='./guide.mp4'})
+ }
+}
+$('watchGuide').onclick=guide
+$('closeGuide').onclick=()=>{
+ lesson.pause();$('guide').hidden=true
+ if(location.search.includes('guide='))history.replaceState(null,'',location.pathname)
+ home()
+}
+for(const button of $('chapters').children)button.onclick=()=>{
+ lesson.currentTime=Number(button.dataset.at);lesson.play().catch(()=>{})
+}
+lesson.onerror=()=>{$('videoHelp').textContent='تعذّر تشغيل الفيديو. الشرح المكتوب متاح في سجلّي ومهمّاتي.'}
+if(new URLSearchParams(location.search).get('guide')==='1'&&mode==='menu')guide()

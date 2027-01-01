@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="description" content="RIFT · شارك غرفة برمز QR والعب مع أصدقائك حتى 6 لاعبين مع محادثة صوتية اختيارية."><title>RIFT 4.2 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="description" content="RIFT · شارك غرفة برمز QR والعب مع أصدقائك حتى 6 لاعبين مع محادثة صوتية اختيارية."><title>RIFT 4.3 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#070d20;color:#f6fbff;font:bold 15px Arial,sans-serif;overflow:hidden;--a:#49f5da}
@@ -123,19 +123,46 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 #panel{overflow:auto;touch-action:pan-y;justify-content:safe center}
 #lobby .fine{line-height:1.5}
 #lobby #leave{padding:9px}
+#tools{display:flex;gap:8px;width:var(--mw)}
+#tools button{flex:1;min-height:39px;font-size:14px;padding:6px}
+#watchGuide{color:var(--a);border-color:#49f5da55}
+#lobby #pilot{width:100%;font:16px Arial;letter-spacing:normal;padding:11px 5px;touch-action:auto;user-select:text}
+#setup label{color:var(--a)}
+#rank bdi{max-width:19vw;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.wins{width:min(92vw,345px);background:#081427ed;border:1px solid #8ac7ff36;border-radius:16px;overflow:hidden}
+.wins table{width:100%;border-collapse:collapse;font-size:14px}
+.wins caption{padding:9px;background:#183251;color:#e7f5ff}
+.wins td,.wins th{padding:5px 12px;text-align:right;border-bottom:1px solid #8ac7ff17}
+.wins th{font-size:12px;color:#a4b9d8}
+.wins td:last-child,.wins th:last-child{text-align:center;color:#ffd787}
+.wins .mine{color:var(--a);background:#12343e}
+#panel>*{flex-shrink:0}
+#guide{background:radial-gradient(ellipse at 60% 20%,#17395a,#070d20 75%);overflow:auto;justify-content:safe center;gap:10px;padding:14px}
+#guide,#guide *{touch-action:pan-y}
+#guide h2{font-size:24px;margin:0}
+#guide video{width:min(93vw,39vh,410px);aspect-ratio:3/5;object-fit:contain;object-position:center top;background:#061122;border-radius:18px;touch-action:auto;flex:none}
+#chapters{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#chapters button{padding:8px;font-size:13px;min-height:36px}
+#closeGuide{min-height:42px;font-size:17px;padding:12px}
 </style>
 <canvas id="game"></canvas>
 <div id="hud" hidden><div id="stats"></div><div id="clock"></div><button id="pause">Ⅱ</button><div id="rank"></div><div id="audioDock"><button id="music" aria-label="موسيقى الجولة">♪</button><button id="talk" hidden>مايك</button></div><span id="voiceState" role="status"></span><div id="hint"></div><div id="notice"></div></div>
 <section id="menu">
 <div id="top"><button id="sound"></button><div id="best"></div><div id="wallet"></div></div>
 <svg id="logo" viewBox="0 0 295 70" aria-label="RIFT"><path fill="white" fill-rule="evenodd" d="M0 68L17 2H83L94 14 87 39 68 46 82 68H55L40 44H29L23 68ZM34 18L31 30H64L68 18ZM91 68L108 2H132L115 68ZM127 68L144 2H217L212 19H163L161 29H201L197 45H157L151 68Z"/><path fill="var(--a)" d="M225 2H295L290 20H267L254 68H230L243 20H220Z"/></svg>
-<small>ORBITAL　 ARENA　 /　 4.2</small>
+<small>ORBITAL　 ARENA　 /　 4.3</small>
 <div id="space"><div id="craft" dir="ltr"></div></div>
 <div id="colors"></div>
 <div id="difficulty"><button>هادئ</button><button>متوازن</button><button>محترف</button><button>نخبة</button></div>
 <button class="primary" id="play">ابدأ الجولة　◀</button>
 <div class="row"><button id="friends">تحدّي الأصدقاء</button><button id="store">المتجر　◆</button></div>
-<button id="progressBtn">سجلّي　·　مهمة اليوم　·　طريقة اللعب</button>
+<div id="tools"><button id="watchGuide">▶ كيف تلعب؟</button><button id="progressBtn">سجلّي ومهمّاتي</button></div>
+</section>
+<section hidden id="guide"><small dir="ltr">RIFT　/　FLIGHT SCHOOL</small><h2>كيف تلعب؟</h2>
+<video id="lesson" playsinline controls preload="none" aria-label="شرح لعبة ريفت بالعربية"></video>
+<p id="videoHelp">اختر خطوة للانتقال إليها في الفيديو</p>
+<div id="chapters"><button data-at="0">التوجيه</button><button data-at="5">ضمّ الأرض</button><button data-at="10">قطع المسار</button><button data-at="15">غرف الأصدقاء</button></div>
+<button id="closeGuide" class="primary">العودة للعبة</button>
 </section>
 <section hidden id="profile"><small>RIFT　 /　 LOG</small><h2>سجلّ الطيّار</h2><div id="records"></div><div id="mission"></div><h3>طريقة اللعب</h3><p>في مستوى نخبة، يتوقّع الكمبيوتر اتجاهك ويحمي مساره. غيّر اتجاهك وارجع لأرضك قبل أن يقطع خطّك.</p><p>اسحب من أي مكان لتوجيه المركبة. ارجع لأرضك أو أغلق حلقة على خطّك لتضمّ ما بداخلها.</p><p>اقطع خطّ خصمك لتأخذ أرضه كاملة. إذا قطع خطّك، تنتهي جولتك. عند الحافة ستنعطف تلقائيًا.</p><p>في الفردي، سيطر على الخريطة كلها. في التحدّي، آخر لاعب يصمد يفوز.</p><button class="primary" id="backlog">رجوع</button></section>
 <section id="shop" hidden><small>RIFT　 /　 HANGAR</small><h2>متجر المركبات</h2><div id="gold"></div><canvas id="show" width="520" height="308"></canvas><div class="row"><button id="prev">❮</button><button id="model" disabled></button><button id="next">❯</button></div><div id="shelf"></div><button id="buy" class="primary"></button><p>اكسب العملات بالتوسّع وقطع مسارات الخصوم</p><button id="shopBack">رجوع</button></section>
@@ -143,6 +170,8 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 <div class="roomBox">
 <small dir="ltr">RIFT　/　SQUAD</small><h2>تحدّي الأصدقاء</h2>
 <div id="setup">
+<label for="pilot">اسمك فوق المركبة</label>
+<input id="pilot" maxlength="14" dir="auto" autocomplete="nickname" placeholder="اكتب اسمك أو اتركه لرقم تلقائي">
 <p>٦ مقاعد في الغرفة · كم مقعد للكمبيوتر؟</p>
 <div id="bots" dir="ltr" role="group" aria-label="عدد لاعبي الكمبيوتر"></div>
 <p id="total"></p>
@@ -161,10 +190,11 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 </div>
 <div id="team" hidden></div>
 <p id="status" role="status"></p>
-<div id="lobbyMic"></div><button id="launch" class="primary" hidden>ابدأ المواجهة</button>
+<button id="launch" class="primary" hidden>ابدأ المواجهة</button><div id="lobbyMic"></div>
+<div id="lobbyScores" class="wins" hidden></div>
 <p class="fine">شارك الدعوة مع من تثق به. المايك اختياري ومسموع لكل الغرفة بين الجولات أيضًا. لا نسجّل الصوت.</p>
 <button id="leave">رجوع</button>
 </div>
 </section>
-<section id="panel" hidden><small>RIFT　 /　 ARENA</small><h2 id="title"></h2><p id="summary"></p><div id="results"></div><button class="primary" id="again"></button><button id="home">القائمة الرئيسية</button></section>
-<script src="./jsqr.js"></script><script src="./scan.js"></script><script src="./qr.js"></script><script src="./squad.js?v=42"></script><script src="./g1.js?v=42"></script></html>
+<section id="panel" hidden><small>RIFT　 /　 ARENA</small><h2 id="title"></h2><p id="summary"></p><div id="results"></div><div class="wins" id="endScores" hidden></div><button class="primary" id="again"></button><button id="home">القائمة الرئيسية</button></section>
+<script src="./jsqr.js"></script><script src="./scan.js"></script><script src="./qr.js"></script><script src="./squad.js?v=43"></script><script src="./g1.js?v=43"></script></html>
