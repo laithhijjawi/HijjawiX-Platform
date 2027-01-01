@@ -14,7 +14,7 @@ function initSquad(){
   b.textContent=i
   b.onclick=()=>{
    if(link)return
-   cpuCount=i
+   cpuCount=i;$('roomOptions').hidden=i===0
    for(const item of $('bots').children)item.setAttribute('aria-pressed',String(item===b))
    $('total').textContent='حتى '+(6-i)+' أصدقاء · '+i+' كمبيوتر'
    tone(340+i*80)

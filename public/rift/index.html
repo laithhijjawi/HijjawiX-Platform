@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="description" content="RIFT · شارك غرفة برمز QR والعب مع أصدقائك حتى 6 لاعبين مع محادثة صوتية اختيارية."><title>RIFT 4.1 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="description" content="RIFT · شارك غرفة برمز QR والعب مع أصدقائك حتى 6 لاعبين مع محادثة صوتية اختيارية."><title>RIFT 4.2 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#070d20;color:#f6fbff;font:bold 15px Arial,sans-serif;overflow:hidden;--a:#49f5da}
@@ -49,9 +49,10 @@ button:active{transform:translateY(2px) scale(.975)}
 #colors{gap:21px;margin:4px 0 9px}#colors button{height:23px;width:23px;box-shadow:inset 0 3px 2px #ffffff66,inset 0 -3px 1px #0003}
 .primary,.row,#difficulty,#progressBtn{width:var(--mw)}
 .primary{background:linear-gradient(105deg,#ffffff55,transparent 60%),var(--a);box-shadow:0 4px #0006, inset 0 -4px #0002,inset 0 2px #fff8;padding:16px;min-height:56px}
-#difficulty{display:flex;border-radius:14px;border:1px solid #8eb3fa35;padding:4px;background:#060c1ebd}
-#difficulty button{flex:1;border:none;box-shadow:none;background:none;padding:6px;min-height:33px;font-size:14px;color:#9aafd1}
-#difficulty .on{background:#223657;color:white;box-shadow:0 1px 3px #0005;border-radius:10px;color:var(--a)}
+#roomOptions{width:100%}#roomOptions p{margin:0 0 7px}#roomLevel,#difficulty{display:flex;border-radius:14px;border:1px solid #8eb3fa35;padding:4px;background:#060c1ebd}
+#roomLevel button,#difficulty button{flex:1;white-space:nowrap;border:none;box-shadow:none;background:none;padding:6px;min-height:33px;font-size:14px;color:#9aafd1}
+#roomLevel button:last-child.on,#difficulty button:last-child.on{background:linear-gradient(135deg,#51371a,#342344);color:#ffdc88;box-shadow:inset 0 0 0 1px #ffc46299}
+#roomLevel .on,#difficulty .on{background:#223657;color:white;box-shadow:0 1px 3px #0005;border-radius:10px;color:var(--a)}
 #menu .row button{min-height:52px}
 #progressBtn{background:transparent;border:none;box-shadow:none;color:#aec1e5;font-size:14px;min-height:34px;padding:4px}
 #profile,#shop,#lobby,#panel{background:radial-gradient(ellipse at 60% 25%,#17395afc,#070d20fc 70%)}
@@ -128,15 +129,15 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 <section id="menu">
 <div id="top"><button id="sound"></button><div id="best"></div><div id="wallet"></div></div>
 <svg id="logo" viewBox="0 0 295 70" aria-label="RIFT"><path fill="white" fill-rule="evenodd" d="M0 68L17 2H83L94 14 87 39 68 46 82 68H55L40 44H29L23 68ZM34 18L31 30H64L68 18ZM91 68L108 2H132L115 68ZM127 68L144 2H217L212 19H163L161 29H201L197 45H157L151 68Z"/><path fill="var(--a)" d="M225 2H295L290 20H267L254 68H230L243 20H220Z"/></svg>
-<small>ORBITAL　 ARENA　 /　 4.1</small>
+<small>ORBITAL　 ARENA　 /　 4.2</small>
 <div id="space"><div id="craft" dir="ltr"></div></div>
 <div id="colors"></div>
-<div id="difficulty"><button>هادئ</button><button>متوازن</button><button>محترف</button></div>
+<div id="difficulty"><button>هادئ</button><button>متوازن</button><button>محترف</button><button>نخبة</button></div>
 <button class="primary" id="play">ابدأ الجولة　◀</button>
 <div class="row"><button id="friends">تحدّي الأصدقاء</button><button id="store">المتجر　◆</button></div>
 <button id="progressBtn">سجلّي　·　مهمة اليوم　·　طريقة اللعب</button>
 </section>
-<section hidden id="profile"><small>RIFT　 /　 LOG</small><h2>سجلّ الطيّار</h2><div id="records"></div><div id="mission"></div><h3>طريقة اللعب</h3><p>اسحب من أي مكان لتوجيه المركبة. ارجع لأرضك أو أغلق حلقة على خطّك لتضمّ ما بداخلها.</p><p>اقطع خطّ خصمك لتأخذ أرضه كاملة. إذا قطع خطّك، تنتهي جولتك. عند الحافة ستنعطف تلقائيًا.</p><p>في الفردي، سيطر على الخريطة كلها. في التحدّي، آخر لاعب يصمد يفوز.</p><button class="primary" id="backlog">رجوع</button></section>
+<section hidden id="profile"><small>RIFT　 /　 LOG</small><h2>سجلّ الطيّار</h2><div id="records"></div><div id="mission"></div><h3>طريقة اللعب</h3><p>في مستوى نخبة، يتوقّع الكمبيوتر اتجاهك ويحمي مساره. غيّر اتجاهك وارجع لأرضك قبل أن يقطع خطّك.</p><p>اسحب من أي مكان لتوجيه المركبة. ارجع لأرضك أو أغلق حلقة على خطّك لتضمّ ما بداخلها.</p><p>اقطع خطّ خصمك لتأخذ أرضه كاملة. إذا قطع خطّك، تنتهي جولتك. عند الحافة ستنعطف تلقائيًا.</p><p>في الفردي، سيطر على الخريطة كلها. في التحدّي، آخر لاعب يصمد يفوز.</p><button class="primary" id="backlog">رجوع</button></section>
 <section id="shop" hidden><small>RIFT　 /　 HANGAR</small><h2>متجر المركبات</h2><div id="gold"></div><canvas id="show" width="520" height="308"></canvas><div class="row"><button id="prev">❮</button><button id="model" disabled></button><button id="next">❯</button></div><div id="shelf"></div><button id="buy" class="primary"></button><p>اكسب العملات بالتوسّع وقطع مسارات الخصوم</p><button id="shopBack">رجوع</button></section>
 <section id="lobby" hidden>
 <div class="roomBox">
@@ -145,6 +146,7 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 <p>٦ مقاعد في الغرفة · كم مقعد للكمبيوتر؟</p>
 <div id="bots" dir="ltr" role="group" aria-label="عدد لاعبي الكمبيوتر"></div>
 <p id="total"></p>
+<div id="roomOptions" hidden><p>قوة لاعبي الكمبيوتر</p><div id="roomLevel" role="group" aria-label="قوة لاعبي الكمبيوتر"></div></div>
 <button id="host" class="primary">أنشئ غرفة</button>
 <div class="separator">أو انضم إلى صديق</div>
 <button id="scan"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v11H2V8q0-2 1-2Z"/><circle cx="12" cy="12" r="4"/></svg>مسح QR بالكاميرا</button>
@@ -165,4 +167,4 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 </div>
 </section>
 <section id="panel" hidden><small>RIFT　 /　 ARENA</small><h2 id="title"></h2><p id="summary"></p><div id="results"></div><button class="primary" id="again"></button><button id="home">القائمة الرئيسية</button></section>
-<script src="./jsqr.js"></script><script src="./scan.js"></script><script src="./qr.js"></script><script src="./squad.js?v=41"></script><script src="./g1.js?v=41"></script></html>
+<script src="./jsqr.js"></script><script src="./scan.js"></script><script src="./qr.js"></script><script src="./squad.js?v=42"></script><script src="./g1.js?v=42"></script></html>

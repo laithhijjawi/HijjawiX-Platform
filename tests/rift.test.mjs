@@ -53,3 +53,24 @@ test('Six seats share tagged voice, isolated steering, and rematches',()=>{
  relay(ctx,host,'{"t":"begin"}')
  assert.equal(host.deserializeAttachment().playing,true)
 })
+
+test('Elite cuts exposed tracks, retreats under pressure and plans within bounds',()=>{
+ const js=readFileSync('public/rift/g1.js','utf8')
+ const N=144,land=new Uint8Array(N*N)
+ const a={id:1,x:30.5,y:30.5,plan:[],path:[]}
+ const b={id:2,x:40.5,y:30.5,angle:0,path:[30*N+34]}
+ const box={N,land,rows:[[30,30,1,1],[12,30,1,2]],actors:[a,b],elapsed:0,
+  cell:(x,y)=>Math.floor(y)*N+Math.floor(x),direct:(p,ang)=>{p.goal=ang}}
+ vm.runInNewContext(js.slice(js.indexOf('function refuge('),js.indexOf('function bot(')),box)
+ box.elite(a)
+ assert.equal(a.tactic,'cut')
+ assert.equal(a.plan[0][0],34.5)
+ a.x=45.5;a.path=[30*N+39];b.path=[];box.elapsed=1
+ box.elite(a)
+ assert.equal(a.tactic,'guard')
+ assert.equal(a.plan[0][0],30.5)
+ a.x=30.5;a.path=[];b.dead=true;box.elapsed=2
+ box.elite(a)
+ assert.equal(a.tactic,'expand')
+ assert.ok(a.plan.every(([x,y])=>x>=1&&y>=1&&x<N&&y<N))
+})

@@ -127,9 +127,13 @@ function tiles(values){return values.map(([v,k])=>'<div><b dir="ltr">'+v+'</b>'+
 function updateHome(){
  $('wallet').textContent='◆ '+money
  $('craft').textContent='0'+(skin+1)+'　/　'+skins[skin]
- Array.from($('difficulty').children).forEach((el,i)=>el.className=level===i?'on':'')
+ for(const id of ['difficulty','roomLevel'])Array.from($(id).children).forEach((el,i)=>{
+  el.className=level===i?'on':'';el.setAttribute('aria-pressed',String(level===i))
+ })
 }
-Array.from($('difficulty').children).forEach((el,i)=>el.onclick=()=>{level=i;updateHome();try{localStorage.riftLevel=i}catch{}audio();tone(330+i*80)})
+if(!Number.isInteger(level)||level<0||level>3)level=1
+$('roomLevel').innerHTML=$('difficulty').innerHTML
+for(const id of ['difficulty','roomLevel'])Array.from($(id).children).forEach((el,i)=>el.onclick=()=>{level=i;updateHome();try{localStorage.riftLevel=i}catch{}audio();tone(330+i*80)})
 $('progressBtn').onclick=()=>{
  resetDay();$('menu').hidden=true;$('profile').hidden=false
  $('records').innerHTML=tiles([[record.games,'جولات'],[record.wins,'انتصارات'],[record.kills,'إقصاءات']])
@@ -210,7 +214,94 @@ function advance(a,dist){
   if(travel===left)glide(a,(a.side+a.spin+4)%4,a.spin)
  }
 }
+// Elite sees only public positions, headings, trails and territory.
+function refuge(a){
+ let best=Infinity,x=a.x,y=a.y
+ for(const [left,row,width,id] of rows){
+  if(id!==a.id)continue
+  const dy=row+.5-a.y
+  if(dy*dy>=best)continue
+  const px=Math.max(left+.5,Math.min(left+width-.5,a.x))
+  const d=(px-a.x)**2+dy*dy
+  if(d<best){best=d;x=px;y=row+.5}
+ }
+ return {x,y,d:Math.sqrt(best)}
+}
+function expansion(a,rivals){
+ let best=-Infinity,route
+ const offset=Math.random()*Math.PI/8
+ for(let i=0;i<16;i++){
+  const theta=offset+i*Math.PI/8,c=Math.cos(theta),s=Math.sin(theta)
+  for(const r of [9,16,24]){
+   const side=i%2?1:-1
+   const x=a.x+r*c,y=a.y+r*s,u=-s*r*.82*side,v=c*r*.82*side
+   const pts=[[x,y],[x+u,y+v],[a.x+u,a.y+v],[a.x,a.y]]
+   if(pts.some(([p,q])=>p<1||p>N-1||q<1||q>N-1))continue
+   let gain=0,risk=0
+   for(let j=1;j<=4;j++)for(let k=1;k<=4;k++){
+    const id=land[cell(a.x+(r*c*j+u*k)/4,a.y+(r*s*j+v*k)/4)]
+    gain+=id===a.id?0:id?1.7:1
+   }
+   for(const e of rivals){
+    const dx=e.x-a.x,dy=e.y-a.y
+    const along=dx*c+dy*s,across=(dy*c-dx*s)*side
+    const dist=Math.hypot(Math.max(-along,along-r,0),Math.max(-across,across-r*.82,0))
+    risk+=Math.max(0,1.75*r-dist)*1.3
+   }
+   const value=gain*r/16-risk+Math.random()
+   if(value>best){route=pts;best=value}
+  }
+ }
+ return route||[[N/2,N/2]]
+}
+function elite(a){
+ if(!a.plan.length||elapsed>=a.rethink){
+  a.rethink=elapsed+.12
+  const rivals=actors.filter(b=>b!==a&&!b.dead)
+  const safe=refuge(a)
+  let danger=Infinity,cut=null,cost=Infinity
+  for(const b of rivals){
+   const bx=Math.cos(b.angle),by=Math.sin(b.angle)
+   for(const k of a.path){
+    const dx=k%N+.5-b.x,dy=(k/N|0)+.5-b.y
+    const closing=Math.max(0,Math.min(4,dx*bx+dy*by))
+    danger=Math.min(danger,Math.hypot(dx,dy)-closing*.55)
+   }
+   if(!b.path.length||Math.hypot(b.x-a.x,b.y-a.y)>65&&b.path.length<30)continue
+   const home=refuge(b)
+   // Compare a cut with the opponent's estimated time to close its trail.
+   const returning=(home.x-b.x)*bx+(home.y-b.y)*by>0
+   const window=home.d+(returning?1:9)
+   for(const k of b.path){
+    const x=k%N+.5,y=(k/N|0)+.5,d=Math.hypot(x-a.x,y-a.y)
+    if(d<Math.min(34,window,danger+1)&&d<cost){cost=d;cut=[x,y]}
+   }
+   // Intercept a predicted extension only when it leads away from safety.
+   if(!returning){
+    for(let t=2;t<=10;t+=2){
+     const x=b.x+bx*t,y=b.y+by*t
+     if(x<1||y<1||x>=N-1||y>=N-1||land[cell(x,y)]===b.id)break
+     const d=Math.hypot(x-a.x,y-a.y)
+     if(d>t+.5&&d<t+4&&d+2<Math.min(cost,danger)){cut=[x,y];cost=d+2}
+    }
+   }
+  }
+  if(a.path.length&&(danger<safe.d+4||a.path.length>65)&&cost>danger-2){
+   a.tactic='guard';a.plan=[[safe.x,safe.y]]
+  }else if(cut){
+   a.tactic='cut';a.plan=[cut]
+  }else if(a.path.length&&(a.tactic!=='expand'||!a.plan.length)){
+   a.tactic='guard';a.plan=[[safe.x,safe.y]]
+  }else if(!a.plan.length||a.tactic!=='expand'){
+   a.tactic='expand';a.plan=expansion(a,rivals)
+  }
+ }
+ const [x,y]=a.plan[0]
+ direct(a,Math.atan2(y-a.y,x-a.x));a.angle=a.goal
+ if(Math.hypot(x-a.x,y-a.y)<.32)a.plan.shift()
+}
 function bot(a){
+ if(level===3)return elite(a)
  if(!(a.nextScan>elapsed)){
  a.nextScan=elapsed+[1.3,.58,.28][level]
  let radius=[6,13,21][level],target=null
@@ -244,7 +335,7 @@ if(a.dead||result)return
 a.cool=Math.max(0,a.cool-dt)
 if(computer(a))bot(a)
 else{let diff=a.goal-a.angle;a.angle+=Math.max(-dt*12,Math.min(dt*12,Math.atan2(Math.sin(diff),Math.cos(diff))))}
-let speed=!computer(a)?12:[6.8,9.1,11][level]+a.id*.16
+let speed=!computer(a)?12:level===3?12:[6.8,9.1,11][level]+a.id*.16
 advance(a,speed*dt)
 let k=cell(a.x,a.y),id=track[k]
 if(id&&id!==a.id)crash(actors[id-1],a);if(result)return
@@ -428,7 +519,7 @@ c.onpointerup=c.onpointercancel=e=>{if(stick?.id===e.pointerId)stick=null}
 onkeydown=e=>{let k=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.key);if(k>=0)steer(Math.cos(k*Math.PI/2),Math.sin(k*Math.PI/2));if(e.key==='Escape')hold()}
 
 let lastTurn=0,pendingAngle=null,link,hostPaint,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
-let seats=[],roundSeats=[],mySeat=0,roomPin=''
+let roomLevelIndex, seats=[],roundSeats=[],mySeat=0,roomPin=''
 function disconnect(){
  stopScan();pendingAngle=null;stopVoice();inviteURL=''
  const old=link;link=null;clearInterval(watch);online=guest=roomReady=false;old?.close()
@@ -454,7 +545,7 @@ function waiting(){
   cell.textContent=bot?'CPU':taken?i:'·'
   $('team').append(cell)
  }
- statusText('أنت لاعب '+mySeat+' · متصلون '+seats.length+' من '+(6-cpuCount)+' · كمبيوتر '+cpuCount+
+ statusText('أنت لاعب '+mySeat+' · متصلون '+seats.length+' من '+(6-cpuCount)+' · كمبيوتر '+cpuCount+(cpuCount&&Number.isInteger(roomLevelIndex)?' ('+$('difficulty').children[roomLevelIndex].textContent+')':'')+
   (guest?' · بانتظار المضيف':seats.length<2?' · بانتظار صديق':''))
  $('launch').hidden=guest||seats.length<2
  placeMic('lobbyMic')
@@ -473,7 +564,7 @@ function connect(join){
  $('host').disabled=$('join').disabled=true;statusText('جارٍ الاتصال…')
  const protocol=location.protocol==='https:'?'wss:':'ws:'
  let conn
- try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?v=5&role='+(join?'guest':'host')+'&bots='+cpuCount+'&skin='+skin)}
+ try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?v=5&role='+(join?'guest':'host')+'&bots='+cpuCount+'&skin='+skin+'&level='+level)}
  catch{return fail('الاتصال غير متاح')}
  conn.binaryType='arraybuffer'
  stamp=Date.now()
@@ -492,7 +583,7 @@ function connect(join){
  if(!v)return
  if(v.t==='roster'){
   if(seats.length<v.seats.length)tone(740)
-  seats=v.seats;cpuCount=v.bots;mySeat=v.you;roomReady=true
+  seats=v.seats;cpuCount=v.bots;roomLevelIndex=v.level;mySeat=v.you;roomReady=true
   if(mode==='lobby')waiting()
   else if(mode==='end'&&!guest)$('again').textContent=seats.length<2?'العودة للغرفة ودعوة صديق':'جولة جديدة بنفس الغرفة'
   else if(online&&!guest&&!result){

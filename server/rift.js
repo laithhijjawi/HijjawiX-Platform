@@ -7,8 +7,8 @@ function roster(players){
  return players.map(meta).sort((a,b)=>a.id-b.id).map(({id,skin})=>({id,skin}))
 }
 function announce(players,bots){
- const seats=roster(players)
- for(const s of players)send(s,{t:'roster',seats,bots,you:meta(s).id})
+ const seats=roster(players),level=meta(players.find(s=>meta(s).id===1)).level
+ for(const s of players)send(s,{t:'roster',seats,bots,level,you:meta(s).id})
 }
 export function openSeat(ctx,req){
  const params=new URL(req.url).searchParams,host=params.get('role')==='host'
@@ -23,7 +23,8 @@ export function openSeat(ctx,req){
  const [client,s]=Object.values(new WebSocketPair())
  ctx.acceptWebSocket(s,[host?'host':'guest'])
  const skin=Number(params.get('skin'))
- s.serializeAttachment({id,group:true,bots,playing:false,skin:Number.isInteger(skin)&&skin>=0&&skin<100?skin:0,time:Date.now(),count:0})
+ const level=params.get('level')
+ s.serializeAttachment({id,level:host&&/^[0-3]$/.test(level)?Number(level):null,group:true,bots,playing:false,skin:Number.isInteger(skin)&&skin>=0&&skin<100?skin:0,time:Date.now(),count:0})
  announce([...players,s],bots)
  return new Response(null,{status:101,webSocket:client})
 }
