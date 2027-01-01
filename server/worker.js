@@ -16,7 +16,11 @@ export class Hub {
     if(path.startsWith('/hx/rift/'))return openSeat(this.ctx,req);
     if(path==='/hx/catalog'){
       const current=await this.db.get('catalog')||{items:defaults,version:0};
-      if(req.method==='GET')return json(current);
+      if(req.method==='GET'){
+        const items=current.items.map(a=>a.id==='rift'&&a.apk==='/downloads/RIFT-3.0.apk'
+          ? {...a,...defaults.find(d=>d.id==='rift')} : a);
+        return json({...current,items});
+      }
       const {item,version}=await req.json();
       if(version!==current.version)return fail(409);
       if(!valid(item))return fail(400);
@@ -40,6 +44,11 @@ export class Hub {
 export default {
  async fetch(req,env){
   const url=new URL(req.url),p=url.pathname;
+  if(p==='/.well-known/assetlinks.json')return Response.json([{
+    relation:['delegate_permission/common.handle_all_urls'],
+    target:{namespace:'android_app',package_name:'com.hijjawix.rift',
+      sha256_cert_fingerprints:['E3:8D:61:0D:C6:A2:3B:CB:59:F4:B7:09:06:BD:AA:0E:A1:20:67:67:9E:2C:B1:A9:7F:81:1A:46:BB:82:C5:D7']}
+  }]);
   const hub=name=>env.HUB.get(env.HUB.idFromName(name));
   if(/^\/hx\/rift\/[A-Z2-9]{8}$/.test(p)){
     if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket'||req.headers.get('Origin')!==url.origin)return fail(403);
