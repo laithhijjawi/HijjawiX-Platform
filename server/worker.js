@@ -1,3 +1,4 @@
+import {openSeat,relay,release} from './rift.js';
 import {transition} from './room.js';
 import owner from './owner.js';
 import {defaults,valid,product,sitemap} from './catalog.js';
@@ -5,10 +6,14 @@ const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control
 const fail=n=>json({error:n},n);
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
 export class Hub {
-  constructor(ctx){this.db=ctx.storage}
+  constructor(ctx){this.ctx=ctx;this.db=ctx.storage}
+  webSocketMessage(socket,message){relay(this.ctx,socket,message)}
+  webSocketClose(socket){release(this.ctx,socket)}
+  webSocketError(socket){release(this.ctx,socket)}
   async alarm(){await this.db.deleteAll()}
   async fetch(req){
     const path=new URL(req.url).pathname;
+    if(path.startsWith('/hx/rift/'))return openSeat(this.ctx,req);
     if(path==='/hx/catalog'){
       const current=await this.db.get('catalog')||{items:defaults,version:0};
       if(req.method==='GET')return json(current);
@@ -36,6 +41,10 @@ export default {
  async fetch(req,env){
   const url=new URL(req.url),p=url.pathname;
   const hub=name=>env.HUB.get(env.HUB.idFromName(name));
+  if(/^\/hx\/rift\/[A-Z2-9]{8}$/.test(p)){
+    if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket'||req.headers.get('Origin')!==url.origin)return fail(403);
+    return hub(p).fetch(req);
+  }
   if(p.startsWith('/hx/')){
     if(p==='/hx/catalog'&&req.method==='GET')return hub('catalog').fetch(req);
     if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return fail(403);
@@ -60,9 +69,10 @@ export default {
   const res=new Response(upstream.body,upstream);
   const csp=res.headers.get('Content-Security-Policy');
   if(csp && (p.startsWith('/ev-diagnostic/')||p.startsWith('/rift/'))){
-    const allowed=p.startsWith('/rift/')?'https://0.peerjs.com wss://0.peerjs.com':'https://ev-api.hijjawix.com';
+    const allowed=p.startsWith('/rift/')?"wss://"+url.host:'https://ev-api.hijjawix.com';
     res.headers.set('Content-Security-Policy',csp.replace("connect-src 'self';","connect-src 'self' "+allowed+";"));
   }
+  if(p.startsWith('/rift/'))res.headers.set('Permissions-Policy','camera=(), microphone=(self), geolocation=(), payment=()');
   if(p.startsWith('/tesla-sound/'))res.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=(self), payment=()');
   if(p.startsWith('/downloads/')&&res.status===200){
     res.headers.set('Content-Disposition','attachment');

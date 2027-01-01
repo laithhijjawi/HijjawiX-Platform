@@ -6,9 +6,9 @@ try{best=+localStorage.riftBest||0;choice=+localStorage.riftPaint||0;sound=local
 function save(){try{localStorage.riftBest=best;localStorage.riftPaint=choice;localStorage.riftSound=+sound}catch{}}
 function resize(){W=innerWidth;H=innerHeight;d=Math.min(2,devicePixelRatio);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);z=Math.min(W,H)/47}
 onresize=resize;resize()
-function tone(f,t=.14){if(!sound||!ac)return;let o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.value=.075;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+t)}
+
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch{}}
-function settings(){$('best').innerHTML='أفضل مساحة <b dir="ltr">'+best.toFixed(1)+'%</b>';$('sound').textContent=sound?'صوت ✓':'صوت ×';document.body.style.setProperty('--a',palette[choice]);[...$('colors').children].forEach((e,i)=>e.className=i==choice?'selected':'')}
+function settings(){musicButton();$('best').innerHTML='أفضل مساحة <b dir="ltr">'+best.toFixed(1)+'%</b>';$('sound').textContent=sound?'صوت ✓':'صوت ×';document.body.style.setProperty('--a',palette[choice]);[...$('colors').children].forEach((e,i)=>e.className=i==choice?'selected':'')}
 palette.slice(0,6).forEach((color,i)=>{let e=document.createElement('button');e.style.background=color;e.onclick=()=>{choice=i;settings();save()};$('colors').append(e)})
 $('sound').onclick=()=>{audio();sound=!sound;settings();tone(500);save()};settings()
 function msg(s,t=1.3){$('notice').textContent=s;until=elapsed+t}
@@ -36,9 +36,9 @@ $('buy').onclick=()=>{if(!owned.includes(preview)){if(money<cost[preview])return
 function home(){disconnect();mode='menu';stick=null;for(let id of ['shop','lobby','panel','hud'])$(id).hidden=true;$('menu').hidden=false;settings();updateHome();draw()}
 $('shopBack').onclick=$('home').onclick=$('leave').onclick=home
 function start(){
-alertTime=-5;loops=0;audio();tone(530);mode=online?'count':'ready';count=3;elapsed=0;result=null;peak=0;land.fill(0);track.fill(0);particles=[];stick=null
-let slots=online?[[47,72],[96,72]]:[[72,72],[33,34],[107,34],[114,99],[69,120],[27,92]]
-actors=slots.map(([x,y],i)=>{let angle=online?i*Math.PI:-Math.PI/2;let a={x,y,id:i+1,color:palette[(i+(online?hostPaint:choice))%6],path:[],plan:[],angle,goal:angle,kills:0,cool:0,wait:0,dead:false,skin:online?(i?guestSkin:hostSkin):(i?i%5:skin)};base(a,x,y);return a})
+$('talk').hidden=!online;micLabel();beat=lastCount=nextBeat=0;alertTime=-5;loops=0;audio();tone(530);mode=online?'count':'ready';count=3;elapsed=0;result=null;peak=0;land.fill(0);track.fill(0);particles=[];stick=null
+let slots=online?slotsFor(cpuCount):[[72,72],[33,34],[107,34],[114,99],[69,120],[27,92]]
+actors=slots.map(([x,y],i)=>{let angle=online?i*Math.PI:-Math.PI/2;let a={x,y,id:i+1,color:palette[(i+(online?hostPaint:choice))%6],path:[],plan:[],angle,goal:angle,kills:0,cool:0,wait:0,dead:false,skin:online?(i>1?i%5:i?guestSkin:hostSkin):(i?i%5:skin)};base(a,x,y);return a})
 me=actors[guest?1:0];$('menu').hidden=$('panel').hidden=$('lobby').hidden=true;$('hud').hidden=false;$('pause').textContent=online?'×':'Ⅱ';msg(online?'3':'اسحب بأي اتجاه للانطلاق',.45);score();hud();lastSent=-1
 }
 $('play').onclick=()=>start()
@@ -51,15 +51,19 @@ let a=actors[id-1];a.size+=j-i;m.fillStyle=a.color;m.fillRect(i%N,i/N|0,j-i,1);r
 outlines();order=actors.filter(a=>!a.dead).sort((a,b)=>b.size-a.size);peak=Math.max(peak,me.size)
 }
 const pct=a=>(100*a.size/L).toFixed(1)+'%'
-function label(a){return a===me?'أنت':online?'صديقك':names[a.id]}
+function label(a){return a===me?'أنت':online&&a.id<=2?'صديقك':names[a.id]}
 function hud(){
+if(me.dead&&online){
+ const other=actors[guest?0:1]
+ me.x=other.x;me.y=other.y
+}
 let danger=me.path.length&&actors.some(a=>a!==me&&!a.dead&&me.path.some(k=>(a.x-k%N-.5)**2+(a.y-(k/N|0)-.5)**2<65))
 if(danger&&elapsed-alertTime>3){tone(230);alertTime=elapsed}
-$('hint').textContent=danger?'⚠ خصم قريب من خطّك':me.side!=null?'اسحب للداخل':me.path.length?'مسار مكشوف':'داخل أرضك'
+$('hint').textContent=me.dead?'خرجت · تتابع صديقك':danger?'⚠ خصم قريب من خطّك':me.side!=null?'اسحب للداخل':me.path.length?'مسار مكشوف':'داخل أرضك'
 $('hint').style.color=danger?'#ff8792':me.path.length?'#ffe0a0':me.color
 
-$('clock').textContent=online?'1 × 1':'✦ '+me.kills;$('stats').innerHTML='<b>'+pct(me)+'</b>　#'+(order.indexOf(me)+1)
-$('rank').innerHTML=order.slice(0,3).map((a,i)=>'<div style="color:'+a.color+'">'+(i+1)+'　<bdi>'+label(a)+'</bdi>　'+pct(a)+'</div>').join('')
+$('clock').textContent=online?(cpuCount?'باقي '+order.length:'1 × 1'):'✦ '+me.kills;$('stats').innerHTML='<b>'+pct(me)+'</b>　#'+(order.indexOf(me)+1)
+$('rank').innerHTML=order.slice(0,online?6:3).map((a,i)=>'<div style="color:'+a.color+'">'+(i+1)+'　<bdi>'+label(a)+'</bdi>　'+pct(a)+'</div>').join('')
 }
 function crash(a,killer){
 if(a.dead||result)return
@@ -73,14 +77,23 @@ for(let i=0;i<L;i++)if(land[i]===a.id){
 }
 score();hud()
 const bonus=inherited?'　+'+(100*inherited/L).toFixed(2)+'%':''
-if(online||a===me){finish(online?3-a.id:0,winner&&inherited?'انتقلت أرض الخاسر للفائز'+bonus:'قطع المسار');return}
+if(online){
+ if(order.length===1)finish(order[0].id,'آخر مركبة في الساحة · '+labelForResult(order[0]))
+ else if(actors[0].dead&&actors[1].dead)finish(0,'خرج اللاعبان · فاز الكمبيوتر')
+ else if(winner===me)tone(960)
+ else if(a===me)tone(140,.35)
+ return
+}
+if(a===me){finish(0,winner&&inherited?'انتقلت أرض الخاسر للفائز'+bonus:'قطع المسار');return}
 if(winner===me&&me.size===L){finish(me.id,'اكتملت الخريطة');return}
 if(winner===me){tone(960);msg('أقصيت '+names[a.id]+bonus,1.7)}
 else if(order.length===1)msg('بقيت وحدك، أكمل السيطرة على الخريطة',3)
 }
+function labelForResult(a){return a.id>2?names[a.id]:'اللاعب '+a.id}
 function finish(id,reason){
 if(result)return;result={id,reason};mode='end';stick=null
-if(online&&!guest)sync(true)
+if(online&&!guest)sync(true);stopVoice()
+if(online){clearInterval(watch);link?.close()}
 let win=id===me.id,gain=Math.max(0,Math.floor((peak-129)/55))+me.kills*20+(win?40:0)
 record.games++;record.wins+=+win;record.kills+=me.kills
 try{localStorage.riftLog=JSON.stringify(record)}catch{}
@@ -96,9 +109,9 @@ $('pause').onclick=()=>{if(online){if(!guest)finish(2,'انسحب المضيف')
 document.onvisibilitychange=()=>{if(document.hidden)hold()}
 $('again').onclick=()=>{if(online){home();lobby()}else if(mode==='end')start();else{$('panel').hidden=true;$('hud').hidden=false;mode=prior}}
 function steer(x,y){
-if(!['ready','run','count'].includes(mode))return
+if(!['ready','run','count'].includes(mode)||me.dead)return
 let angle=Math.atan2(y/.79,x);direct(me,angle)
-if(guest)send({t:'turn',angle})
+if(guest)pendingAngle=angle
 if(mode==='ready'){me.angle=angle;mode='run'}
 }
 
@@ -225,9 +238,9 @@ function bot(a){
 function move(a,dt){
 if(a.dead||result)return
 a.cool=Math.max(0,a.cool-dt)
-if(!online&&a!==me)bot(a)
+if(computer(a))bot(a)
 else{let diff=a.goal-a.angle;a.angle+=Math.max(-dt*12,Math.min(dt*12,Math.atan2(Math.sin(diff),Math.cos(diff))))}
-let speed=online||a===me?12:[6.8,9.1,11][level]+a.id*.16
+let speed=!computer(a)?12:[6.8,9.1,11][level]+a.id*.16
 advance(a,speed*dt)
 let k=cell(a.x,a.y),id=track[k]
 if(id&&id!==a.id)crash(actors[id-1],a);if(result)return
@@ -405,19 +418,21 @@ function radar(){
  g.restore()
 }
 
-c.onpointerdown=e=>{if(stick||me.wait>0)return;c.setPointerCapture(e.pointerId);stick={x:e.clientX,y:e.clientY,id:e.pointerId};if(e.pointerType==='mouse')steer(e.clientX-W/2,e.clientY-H/2)}
+c.onpointerdown=e=>{if(stick||!me||me.dead||me.wait>0)return;c.setPointerCapture(e.pointerId);stick={x:e.clientX,y:e.clientY,id:e.pointerId};if(e.pointerType==='mouse')steer(e.clientX-W/2,e.clientY-H/2)}
 c.onpointermove=e=>{if(!stick||stick.id!==e.pointerId)return;let x=e.clientX-stick.x,y=e.clientY-stick.y,r=Math.hypot(x,y);if(r>4)steer(x,y);if(r>28){stick.x+=x*(1-28/r);stick.y+=y*(1-28/r)}}
 c.onpointerup=c.onpointercancel=e=>{if(stick?.id===e.pointerId)stick=null}
 onkeydown=e=>{let k=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(e.key);if(k>=0)steer(Math.cos(k*Math.PI/2),Math.sin(k*Math.PI/2));if(e.key==='Escape')hold()}
 
-let peer,link,hostPaint,hostSkin,guestSkin,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
+let lastTurn=0,pendingAngle=null,link,hostPaint,hostSkin,guestSkin,lastSent=-1,lastSync=0,stamp=0,watch,roomReady=false
 function disconnect(){
-let old=peer;peer=link=null;clearInterval(watch);online=guest=roomReady=false;old?.destroy()
+pendingAngle=null;stopVoice();inviteURL=""
+let old=link;link=null;clearInterval(watch);online=guest=roomReady=false;old?.close()
 }
 function statusText(s){$('status').textContent=s}
 function lobby(){
-disconnect();mode='lobby';$('menu').hidden=$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false;$('roomCode').textContent='';$('launch').hidden=true
-$('host').disabled=$('join').disabled=false;$('pin').value='';statusText('الاتصال مباشر عبر الإنترنت. أبقِ اللعبة مفتوحة.')
+disconnect();$('setup').hidden=false;$('invitation').hidden=true
+$('bots').children[cpuCount].click();mode='lobby';$('menu').hidden=$('panel').hidden=$('hud').hidden=true;$('lobby').hidden=false;$('roomCode').textContent='';$('launch').hidden=true
+$('host').disabled=$('join').disabled=false;$('pin').value='';statusText('أبقِ اللعبة مفتوحة أثناء التحدّي.')
 }
 $('friends').onclick=lobby
 function fail(s){
@@ -425,64 +440,82 @@ if(mode==='end')return
 lobby();statusText(s||'انقطع الاتصال. أنشئ غرفة جديدة أو جرّب شبكة أخرى.')
 }
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')}
-function send(data){if(link?.open)link.send(data)}
+function send(data){if(link?.readyState===1)link.send(JSON.stringify(data))}
 function connect(join){
 let pin=join?$('pin').value.trim().toUpperCase():code()
 if(!/^[A-Z2-9]{8}$/.test(pin))return statusText('أدخل الرمز المكوّن من ٨ خانات')
-audio();guest=join;hostPaint=choice;hostSkin=guestSkin=skin
+audio();$('setup').hidden=true;guest=join;hostPaint=choice;hostSkin=guestSkin=skin
 $('host').disabled=$('join').disabled=true;statusText('جارٍ الاتصال…')
-let p
-try{p=peer=new Peer('rift2-'+(join?'g-'+code():pin),{secure:true,host:'0.peerjs.com',port:443,path:'/',config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}})}catch{return fail('الاتصال غير متاح على هذا الجهاز')}
+const protocol=location.protocol==='https:'?'wss:':'ws:'
+let conn
+try{conn=link=new WebSocket(protocol+'//'+location.host+'/hx/rift/'+pin+'?role='+(join?'guest':'host'))}
+catch{return fail('الاتصال غير متاح')}
+conn.binaryType='arraybuffer'
 stamp=Date.now()
 watch=setInterval(()=>{
-if(p!==peer||mode==='end')return
-if(link?.open)send({t:'ping'})
-if(Date.now()-stamp>(link?.open?12000:roomReady?180000:25000))fail('انتهت مهلة الاتصال. تحقّق من الشبكة والرمز.')
-},1500)
-p.on('error',e=>{if(p===peer&&!link?.open)fail(e.type==='peer-unavailable'?'الغرفة غير متاحة. تأكد من الرمز.':'تعذّر الاتصال بالخدمة. جرّب شبكة أخرى.')})
-p.on('open',()=>{if(p!==peer)return
-if(join)bind(p.connect('rift2-'+pin,{reliable:true,serialization:'json'}))
-else{roomReady=true;$('roomCode').textContent=pin;statusText('بانتظار صديقك… أرسل له الرمز أعلاه')}
-})
-p.on('connection',conn=>{if(p!==peer||join||link){conn.close();return}bind(conn)})
-}
-function bind(conn){
-link=conn
-conn.on('open',()=>{if(conn!==link)return;stamp=Date.now();if(guest){send({t:'hello',skin});statusText('تم الاتصال، بانتظار بدء المواجهة')}else statusText('جارٍ تجهيز المواجهة')})
-conn.on('close',()=>{if(conn===link)fail()})
-conn.on('error',()=>{if(conn===link)fail()})
-conn.on('data',v=>{
-if(conn!==link||!v||mode==='end')return
+ if(conn!==link||mode==='end')return
+ if(roomReady)send({t:'ping'})
+ if(Date.now()-stamp>(roomReady?15000:join?25000:180000))fail('انتهت مهلة الغرفة. أنشئ غرفة أخرى.')
+},2000)
+conn.onopen=()=>{if(link===conn&&!join)showRoom(pin)}
+conn.onclose=()=>{if(conn===link)fail(join&&!roomReady?'الغرفة غير متاحة أو مكتملة':null)}
+conn.onmessage=({data})=>{
+ if(link!==conn||mode==='end')return
+ if(typeof data!=='string'){listen(data);return}
+ let v
+ try{v=JSON.parse(data)}catch{return}
+ if(!v)return
+ if(v.t==='paired'){
+  roomReady=true;stamp=Date.now()
+  if(guest){send({t:'hello',skin});statusText('تم الاتصال، بانتظار بدء المواجهة')}
+  return
+ }
 stamp=Date.now()
 if(!guest){
-if(v.t==='hello'&&mode==='lobby'){guestSkin=skins[v.skin]&&Number.isInteger(v.skin)?v.skin:0;$('launch').hidden=false;statusText('صديقك جاهز')}
-if(online&&v.t==='turn'&&Number.isFinite(v.angle))direct(actors[1],v.angle)
+if(v.t==='hello'&&mode==='lobby'){guestSkin=skins[v.skin]&&Number.isInteger(v.skin)?v.skin:0;$('launch').hidden=false;$('invitation').hidden=true;send({t:'setup',bots:cpuCount});statusText('صديقك جاهز · كمبيوتر '+cpuCount);tone(740)}
+
+if(online&&!actors[1].dead&&v.t==='turn'&&Number.isFinite(v.angle))direct(actors[1],v.angle)
 if(online&&v.t==='quit')finish(1,'انسحب صديقك')
 return
 }
-if(v.t==='begin'&&mode==='lobby'){hostPaint=Number.isInteger(v.paint)&&palette[v.paint]?v.paint:0;hostSkin=Number.isInteger(v.skin)&&skins[v.skin]?v.skin:0;guestSkin=skin;online=true;start();send({t:'ready'})}
-if(v.t==='state'&&online&&Array.isArray(v.a)&&v.a.length===2){
-if(!v.a.every(b=>Array.isArray(b)&&b.length===5&&b.slice(0,4).every(Number.isFinite)&&Array.isArray(b[4])&&b[4].length<=L))return
+if(v.t==='setup'&&mode==='lobby'&&validCount(v.bots)){
+ statusText('كمبيوتر '+v.bots+' · بانتظار بدء المواجهة');tone(740)
+}
+if(v.t==='begin'&&mode==='lobby'&&validCount(v.bots)){cpuCount=v.bots;hostPaint=Number.isInteger(v.paint)&&palette[v.paint]?v.paint:0;hostSkin=Number.isInteger(v.skin)&&skins[v.skin]?v.skin:0;guestSkin=skin;online=true;start();send({t:'ready'})}
+if(v.t==='state'&&online&&Array.isArray(v.a)&&v.a.length===actors.length){
+if(!v.a.every(b=>Array.isArray(b)&&b.length===6&&typeof b[5]==='boolean'&&b.slice(0,4).every(Number.isFinite)&&Array.isArray(b[4])&&b[4].length<=L&&b[4].every(i=>Number.isInteger(i)&&i>=0&&i<L)))return
 me.side=Number.isInteger(v.edge)&&v.edge>=0&&v.edge<4?v.edge:null;me.spin=1;elapsed=v.time;count=v.count;mode=count>0?'count':'run'
-v.a.forEach(([x,y,angle,kills,path],i)=>Object.assign(actors[i],{x,y,angle,kills:Math.min(1,kills),path}))
+const oldKills=me.kills,wasDead=me.dead,oldSize=me.size
+v.a.forEach(([x,y,angle,kills,path,dead],i)=>{
+ const a=actors[i]
+ if(dead&&!a.dead)burst(a)
+ Object.assign(a,{x,y,angle,kills:Math.min(actors.length-1,kills),path,dead})
+})
 if(Array.isArray(v.rows)&&v.rows.length<=L){
 land.fill(0);for(let r of v.rows){if(!Array.isArray(r)||r.length!==4||!r.every(Number.isInteger))continue
-let [x,y,n,id]=r;if(id===1||id===2)land.fill(id,y*N+x,y*N+x+n)}
+let [x,y,n,id]=r;if(id>=1&&id<=actors.length&&x>=0&&x+n<=N&&y>=0&&y<N&&n>0)land.fill(id,y*N+x,y*N+x+n)}
 score()}
+if(!v.end){
+ if(me.dead&&!wasDead)tone(140,.35)
+ else if(me.kills>oldKills)tone(960)
+ else if(me.size>=oldSize+5){burst(me);tone(740)}
+}
 hud();if(v.end)finish(v.end.id,String(v.end.reason).slice(0,40))
 }
-})
+}
 }
 $('host').onclick=()=>connect(false);$('join').onclick=()=>connect(true)
-$('launch').onclick=()=>{if(!link?.open)return fail();online=true;send({t:'begin',paint:hostPaint,skin:hostSkin});start();sync(true)}
+$('launch').onclick=()=>{if(link?.readyState!==1)return fail();online=true;send({t:'begin',bots:cpuCount,paint:hostPaint,skin:hostSkin});start();sync(true)}
 function sync(force=false){
-if(!online||guest||!link?.open)return
-if(!force&&(performance.now()-lastSync<42||link.dataChannel?.bufferedAmount>50000))return
+if(!online||guest||link?.readyState!==1)return
+if(!force&&(performance.now()-lastSync<42||link.bufferedAmount>50000))return
 lastSync=performance.now()
-send({t:'state',count,time:elapsed,a:actors.map(a=>[a.x,a.y,a.angle,a.kills,a.path]),edge:actors[1].side??null,rows:force||lastSent!==revision?rows:null,end:result})
+send({t:'state',count,time:elapsed,a:actors.map(a=>[a.x,a.y,a.angle,a.kills,a.path,a.dead]),edge:actors[1].side??null,rows:force||lastSent!==revision?rows:null,end:result})
 lastSent=revision
 }
 function frame(t){
+soundtrack()
+if(guest&&online&&pendingAngle!==null&&performance.now()-lastTurn>=22){lastTurn=performance.now();send({t:"turn",angle:pendingAngle});pendingAngle=null}
 let dt=Math.min(.08,(t-last)/1000);last=t
 if(t/1000-sceneTime>=.032){
 sceneTime=t/1000
@@ -506,4 +539,4 @@ if(Math.floor(elapsed*10)!==Math.floor((elapsed-dt)*10))hud()
 if(['count','ready','run'].includes(mode))draw()
 requestAnimationFrame(frame)
 }
-draw();requestAnimationFrame(frame)
+initSquad();draw();requestAnimationFrame(frame)

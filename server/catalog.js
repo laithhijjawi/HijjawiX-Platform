@@ -27,7 +27,7 @@ export function product(app){
  <nav><a href="/#explore"><img width="36" src="/logo.svg" alt=""> HIJJAWI X</a><button id="lang">EN</button></nav>
  <article><div><img src="${icon}" width="74" alt=""><small dir="ltr">${version}</small><h1 data-en="${en}">${ar}</h1><p data-en="${english}">${description}</p>
  ${link(url,id==='alarm'?'جرّب الأسئلة':id==='hussein'?'زيارة الموقع':'فتح التطبيق',id==='alarm'?'Try the challenge ↗':'Open ↗')}
- ${link(apk,'تنزيل أندرويد APK','Android APK ↓')}
+ ${link(apk,id==='rift'?'أندرويد 3.0 السابق':'تنزيل أندرويد APK',id==='rift'?'Legacy Android 3.0 ↓':'Android APK ↓')}
  ${id==='pocketpad'?link('/downloads/PocketPad-Receiver-1.4.exe','مستقبل Windows x64','Windows x64 receiver ↓')+'<p data-en="Android 9+ · Windows x64 · Only approve your own phone.">أندرويد 9 أو أحدث · وافق على طلبات هاتفك فقط.</p>':''}
  ${id==='alarm'?'<p data-en="The browser demo does not set alarms. The Android 8+ beta installs separately. Test it before relying on it.">تجربة المتصفح للأسئلة فقط. نسخة أندرويد 8 أو أحدث تجريبية وتُثبّت بشكل مستقل. اختبر الرنين قبل الاعتماد عليها.</p>':''}
  </div><img class="preview" src="${cover}" alt="${en}"></article></main><script src="/product.js"></script></body></html>`;

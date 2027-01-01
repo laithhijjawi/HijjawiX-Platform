@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>RIFT 3.0 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="description" content="RIFT · شارك غرفة برمز QR والعب مع صديق وأربعة منافسين من الكمبيوتر مع محادثة صوتية اختيارية."><title>RIFT 4.0 | Hijjawi X</title><link rel="canonical" href="https://hijjawix.com/rift/">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#070d20;color:#f6fbff;font:bold 15px Arial,sans-serif;overflow:hidden;--a:#49f5da}
@@ -82,13 +82,37 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 #hint:empty{display:none}
 @media(max-height:680px){#menu{gap:7px;padding:67px 0 10px}#top{top:16px}#logo{width:150px}#menu .row button,.primary{min-height:44px;padding:10px}#space{height:25vh}#colors{margin:4px 0}#show{max-height:22vh}#menu small{font-size:9px}}
 @media(max-height:490px){#menu{flex-direction:row;flex-wrap:wrap;align-content:center;padding-top:5px}#space,#menu small,#top{display:none}#logo{width:120px}#menu .row,#play,#difficulty{width:42vw}}
+#lobby{display:block;padding:16px 10px;background:radial-gradient(ellipse at 25% 0%,#1a3758,#080d20 72%);overflow:auto}
+.roomBox{margin:auto;width:min(400px,100%);min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px}
+.roomBox h2{margin:0;font-size:30px}
+.roomBox :is(#setup,#invitation){background:#0d1931cb;display:grid;justify-items:center;width:100%;border:1px solid #8ac7ff33;border-radius:24px;padding:18px 12px;gap:13px}
+#bots,#entry{display:flex;gap:7px;justify-content:center;width:100%}
+#bots button{padding:0;width:min(15vw,52px);height:49px;font:700 19px monospace}
+#bots [aria-pressed="true"],#talk[aria-pressed="true"]{color:#051627;background:var(--a);box-shadow:0 0 24px #49f5da25}
+.roomBox p{font-size:14px;line-height:1.6}
+#total,#status{color:var(--a);font-size:15px;font-weight:bold}
+#pin{min-width:0;width:min(60%,200px);font-size:18px;letter-spacing:2px;touch-action:auto}
+#join{color:var(--a);border-color:#49f5da77}
+#qr{width:min(46vw,190px);height:auto;border-radius:13px;image-rendering:pixelated}
+#lobby .fine,.separator{font-size:13px;color:#a5b9d8}
+#leave{background:none;border:0;color:#cee0fb}
+#lobby .primary,#invitation .row{width:100%;max-width:310px}
+#invitation .row button{font-size:14px;padding:8px 6px}
+#audioDock,#voiceState{position:absolute;right:14px;top:92px;direction:rtl;display:flex;gap:6px}
+#audioDock button{padding:8px 10px;font-size:13px;background:#09152cdd}
+#music{width:44px;font-size:21px!important;color:var(--a)}
+#music[aria-pressed="false"]{text-decoration:line-through;color:#8494ac}
+#voiceState{top:143px;max-width:46vw;font-size:12px;color:#ccfff4;background:#09152cdc;padding:6px 9px;border-radius:12px}
+#voiceState:empty{display:none}
+#clock{font-size:12px;padding-inline:8px;white-space:nowrap}
+@media(max-height:500px){#rank{line-height:1.4;max-height:90px;overflow:hidden}#audioDock{top:85px}#voiceState{top:134px}}
 </style>
 <canvas id="game"></canvas>
-<div id="hud" hidden><div id="stats"></div><div id="clock"></div><button id="pause">Ⅱ</button><div id="rank"></div><button id="boost">ϟ</button><div id="hint"></div><div id="notice"></div></div>
+<div id="hud" hidden><div id="stats"></div><div id="clock"></div><button id="pause">Ⅱ</button><div id="rank"></div><div id="audioDock"><button id="music" aria-label="موسيقى الجولة">♪</button><button id="talk" hidden>مايك</button></div><span id="voiceState" role="status"></span><div id="hint"></div><div id="notice"></div></div>
 <section id="menu">
 <div id="top"><button id="sound"></button><div id="best"></div><div id="wallet"></div></div>
 <svg id="logo" viewBox="0 0 295 70" aria-label="RIFT"><path fill="white" fill-rule="evenodd" d="M0 68L17 2H83L94 14 87 39 68 46 82 68H55L40 44H29L23 68ZM34 18L31 30H64L68 18ZM91 68L108 2H132L115 68ZM127 68L144 2H217L212 19H163L161 29H201L197 45H157L151 68Z"/><path fill="var(--a)" d="M225 2H295L290 20H267L254 68H230L243 20H220Z"/></svg>
-<small>ORBITAL　 ARENA</small>
+<small>ORBITAL　 ARENA　 /　 4.0</small>
 <div id="space"><div id="craft" dir="ltr"></div></div>
 <div id="colors"></div>
 <div id="difficulty"><button>هادئ</button><button>متوازن</button><button>محترف</button></div>
@@ -98,6 +122,28 @@ meter,progress{display:block;width:100%;height:9px;accent-color:var(--a);margin-
 </section>
 <section hidden id="profile"><small>RIFT　 /　 LOG</small><h2>سجلّ الطيّار</h2><div id="records"></div><div id="mission"></div><h3>طريقة اللعب</h3><p>اسحب من أي مكان لتوجيه المركبة. ارجع لأرضك أو أغلق حلقة على خطّك لتضمّ ما بداخلها.</p><p>اقطع خطّ خصمك لتأخذ أرضه كاملة. إذا قطع خطّك، تنتهي جولتك. عند الحافة ستنعطف تلقائيًا.</p><p>في الفردي، سيطر على الخريطة كلها. في التحدّي، آخر لاعب يصمد يفوز.</p><button class="primary" id="backlog">رجوع</button></section>
 <section id="shop" hidden><small>RIFT　 /　 HANGAR</small><h2>متجر المركبات</h2><div id="gold"></div><canvas id="show" width="520" height="308"></canvas><div class="row"><button id="prev">❮</button><button id="model" disabled></button><button id="next">❯</button></div><div id="shelf"></div><button id="buy" class="primary"></button><p>اكسب العملات بالتوسّع وقطع مسارات الخصوم</p><button id="shopBack">رجوع</button></section>
-<section id="lobby" hidden><small>RIFT　 /　 DUEL</small><h2>تحدّي صديق</h2><p>مواجهة مباشرة بين لاعبين. آخر مركبة تصمد تفوز. شارك الرمز مع صديق تثق فيه فقط.</p><button id="host" class="primary">أنشئ غرفة</button><div dir="ltr" id="roomCode"></div><input dir="ltr" id="pin" maxlength="8" placeholder="رمز الغرفة" autocapitalize="characters" autocomplete="off"><button id="join">انضم بالرمز</button><p id="status"></p><button id="launch" class="primary" hidden>ابدأ المواجهة</button><button id="leave">رجوع</button></section>
+<section id="lobby" hidden>
+<div class="roomBox">
+<small dir="ltr">RIFT　/　SQUAD</small><h2>تحدّي صديق</h2>
+<div id="setup">
+<p>اختر عدد لاعبي الكمبيوتر الإضافيين</p>
+<div id="bots" dir="ltr" role="group" aria-label="عدد لاعبي الكمبيوتر"></div>
+<p id="total"></p>
+<button id="host" class="primary">أنشئ غرفة</button>
+<div class="separator">أو انضم إلى صديق</div>
+<div id="entry"><input dir="ltr" id="pin" maxlength="8" placeholder="رمز الغرفة" aria-label="رمز الغرفة" autocapitalize="characters" autocomplete="off"><button id="join">انضم</button></div>
+</div>
+<div id="invitation" hidden>
+<img id="qr" alt="امسح رمز الغرفة بكاميرا الهاتف" width="170" height="170">
+<div dir="ltr" id="roomCode"></div>
+<p>امسح بكاميرا الهاتف أو أدخل الرمز في اللعبة.</p>
+<div class="row"><button id="shareRoom">شارك الرابط</button><button id="copyRoom">نسخ الرابط</button></div>
+</div>
+<p id="status" role="status"></p>
+<button id="launch" class="primary" hidden>ابدأ المواجهة</button>
+<p class="fine">آخر مركبة تصمد تفوز. شارك الدعوة مع صديق تثق به فقط. المايك اختياري. يمر الصوت عبر خادم اللعبة دون تسجيل، ويُغلق عند مغادرة الشاشة.</p>
+<button id="leave">رجوع</button>
+</div>
+</section>
 <section id="panel" hidden><small>RIFT　 /　 ARENA</small><h2 id="title"></h2><p id="summary"></p><div id="results"></div><button class="primary" id="again"></button><button id="home">القائمة الرئيسية</button></section>
-<script src="./g0.js"></script><script src="./g1.js"></script></html>
+<script src="./qr.js"></script><script src="./squad.js?v=4"></script><script src="./g1.js?v=4"></script></html>
